@@ -1,6 +1,6 @@
 # venv-experiment-lab PRD
 
-**Version:** v0.6 · **Status:** idea stage
+**Version:** v0.7 · **Status:** idea stage
 
 The full product design currently lives in [README.md](../../README.md). This file
 becomes the authoritative spec once the name (Q1) and platform (Q2) are decided;
@@ -18,3 +18,4 @@ The single serialisation point. One row per version.
 | v0.4 | 2026-12-23 | Tools installed. `inventions/` split into `ideas/` and `experiments/`. Expert-lab research added and README rebuilt around it. |
 | v0.5 | 2026-12-23 | First case run: E1 (impact angle) and E2 (splash escape) for invention 001, with a 3D viewer. |
 | v0.6 | 2026-12-23 | Live splash lab (E3): fluid simulation, realistic 3D, every condition adjustable. Virtual only. |
+| v0.7 | 2026-12-23 | Adjustable inward-curling rim; thrown drops and run-off counted separately. |

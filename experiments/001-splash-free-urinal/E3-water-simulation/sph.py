@@ -37,7 +37,7 @@ class Water:
         self.rho = ti.field(ti.f32, cap)
         self.wall = ti.Vector.field(4, ti.f32, cap)  # normal, distance
         # 0 unused, 1 in the stream, 2 has touched the wall, 3 got out, 4 drained, 5 missed the opening,
-        # 6 still inside the nozzle, where the speed is fixed
+        # 6 still inside the nozzle, where the speed is fixed, 7 got out by running over the edge
         self.s = ti.field(ti.i32, cap)
         self.count = ti.field(ti.i32, TABLE)
         self.slot = ti.field(ti.i32, (TABLE, SLOTS))
@@ -256,7 +256,8 @@ class Water:
                 if w[3] < 0.1 * self.d0:
                     p += (0.1 * self.d0 - w[3]) * nrm
                 if s == 2 and p[1] < 0:
-                    s = 3
+                    # Water still hugging the wall or lip ran out; anything else was thrown out.
+                    s = 7 if w[3] < 0.006 or ti.abs(p[2] - self.lip[None]) < 0.006 else 3
                 if s == 1 and self.x[i][1] < 0 and p[1] >= 0 and (p[2] < self.lip[None] or self.dist(p) < 0):
                     s = 5  # ran into the front or the rim instead of going in
                 if s == 5 and p[1] > -0.001:

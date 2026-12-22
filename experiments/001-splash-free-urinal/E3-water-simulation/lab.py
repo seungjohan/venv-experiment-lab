@@ -18,7 +18,7 @@ from sph import Jet, Water
 HERE = Path(__file__).parent
 PERSON = HERE.parents[2] / "tools/person/person.glb"
 FRAME = 0.004  # seconds of water time between frames
-SHAPE_KEYS = {"shape", "raise", "lip", "thick"} | {k for k in SETTINGS if k[1] == "_"}
+SHAPE_KEYS = {"shape", "raise", "lip", "thick", "rim", "rim_w"} | {k for k in SETTINGS if k[1] == "_"}
 CAP = 70000
 
 
@@ -115,12 +115,13 @@ class Sim:
         if not np.isfinite(x).all():
             raise RuntimeError("The water became unstable. Try finer water or a slower stream.")
         hits = w.hits.to_numpy()
-        inside, out, drained, missed = ((s == k).sum() for k in (2, 3, 4, 5))
+        inside, thrown, drained, missed, ran = ((s == k).sum() for k in (2, 3, 4, 5, 7))
+        out = thrown + ran
         landed = max(inside + out + drained + missed, 1)
         ml = w.d0**3 * 1e6
         done = self.t >= self.p["duration"]
         self.stats = dict(
-            t=round(self.t, 4), done=bool(done), out=100 * out / landed, missed=100 * missed / landed,
+            t=round(self.t, 4), done=bool(done), out=100 * out / landed, thrown=100 * thrown / landed, ran=100 * ran / landed, missed=100 * missed / landed,
             angle=float(np.degrees(hits[1] / hits[0])) if hits[0] else None, out_ml=out * ml, total_ml=n * ml,
             particles=int(n), full=n >= CAP, landed_ml=float((inside + out + drained + missed) * ml),
         )
@@ -199,7 +200,7 @@ class Page(SimpleHTTPRequestHandler):
 
 
 RUNS = HERE / "runs.csv"
-RESULTS = ["out", "missed", "angle", "out_ml", "landed_ml", "t"]
+RESULTS = ["out", "thrown", "ran", "missed", "angle", "out_ml", "landed_ml", "t"]
 
 
 def read_runs():
@@ -209,12 +210,18 @@ def read_runs():
 def save_run(note):
     with sim.lock:
         row = dict(when=time.strftime("%Y-%m-%d %H:%M:%S"), note=str(note)[:200], **{k: sim.stats.get(k) for k in RESULTS}, **sim.p)
-        new = not RUNS.exists()
-        with RUNS.open("a", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(row))
-            if new:
+        old = read_runs()
+        names = list(row) + [k for k in (old[0] if old else {}) if k not in row]
+        if old and list(old[0]) == names:
+            with RUNS.open("a", newline="") as f:
+                csv.DictWriter(f, names).writerow(row)
+        else:  # first test, or the lab has gained settings since: write the file again
+            part = RUNS.with_suffix(".part")
+            with part.open("w", newline="") as f:
+                w = csv.DictWriter(f, names, restval="")
                 w.writeheader()
-            w.writerow(row)
+                w.writerows([*old, row])
+            part.replace(RUNS)
     return row
 
 

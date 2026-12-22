@@ -31,7 +31,9 @@ Which shape keeps the splash in, for any person, stream, liquid and gravity you 
 ## What it does not prove
 - Drops smaller than the water grain (1.2 mm) cannot form, so **fine mist is missing** and the splash
   numbers are too low. Compare shapes with each other; do not read the percentages as real-world values.
-- At 30° published tests show about 5% of the head-on splash. This shows about two thirds, so it is too harsh on 30° shapes.
+- At 30° published tests show about 5% of the head-on splash. This shows about two thirds at 1.2 mm grain and
+  about a quarter at 0.9 mm, so it is too harsh near 30°. Use the finest grain for close calls.
+- "Gets out" is thrown drops plus run-off. The split is a rule: water within 6 mm of the wall or lip as it leaves counts as run-off.
 - Water here is thicker than real water, which the method needs to stay stable.
 - Escaped splash falls to the floor. It does not land on the person.
 
@@ -48,8 +50,40 @@ Share of the water that got out:
 | Spiral | 0.20% | 1.37% | 17° and 29° |
 
 The oval and horn let out the least, and the oval met the stream at the shallowest or near-shallowest angle.
-The spiral did badly, which disagrees with E2 and with published tests. This solver is too harsh near 30°,
-the angle the spiral is built for, so do not trust its spiral result yet.
+### Why does the spiral do badly?
+First guess: the water grain is too coarse, which makes too much splash near 30°. **That guess was wrong.**
+Level stream at 2.2 m/s, 0.5 s of water, one run each:
+
+| Shape | 1.2 mm grain | 0.9 mm grain |
+| :-- | --: | --: |
+| Oval | 0.01% | 0.03% |
+| Ordinary | 0.02% | 0.08% |
+| Spiral | 0.44% | 0.49% |
+
+Tracing the water that left the spiral showed the cause: it runs along the curved side wall and shoots out at the edge.
+
+| Stream | Got out | Of that, within 5 mm of the side wall |
+| :-- | --: | --: |
+| Aimed straight | 0.26% (only 23 particles) | 52% |
+| Aimed 15° to the side | 1.25% (145 particles) | 91% |
+
+This is run-off, not splash. It applies to this lab's simplified spiral, which is only about 13 cm wide at the
+opening, not to the published design. Wall drag here is also a rough estimate, so real run-off may be slower.
+
+### Does an inward-curling rim stop the run-off?
+**Prediction (agent):** yes, mostly for the spiral. Stream at 2.2 m/s, aimed 15° to the side, 0.5 s of water, one run each:
+
+| Shape | Rim curl | Got out | Thrown drops | Run-off |
+| :-- | --: | --: | --: | --: |
+| Spiral | none | 1.79% | 0.18% | 1.61% |
+| Spiral | 1.5 cm | 1.68% | 0.04% | 1.63% |
+| Oval | none | 0.07% | 0.01% | 0.07% |
+| Oval | 3 cm | 0.03% | 0.00% | 0.03% |
+| Ordinary | none | 0.07% | 0.01% | 0.06% |
+| Ordinary | 3 cm | 0.03% | 0.02% | 0.02% |
+
+**The prediction failed for the spiral:** its run-off did not change. For the oval and ordinary shapes the amount
+halved, but that is only about a dozen particles against about half a dozen, so it could be chance.
 
 ## What I learned (owner)
 - [ ] 

@@ -60,7 +60,7 @@ const shared = {uR: {value: .002}, uScale: {value: 1}, uCut: {value: 0}, proj: {
 const vs = `attribute vec4 position; uniform mat4 viewMatrix, projectionMatrix; uniform float uR, uScale, uCut; varying vec3 vC; varying float vS;
 void main(){ vec4 c = viewMatrix*vec4(position.xyz,1.); vC=c.xyz; vS=position.w; gl_Position=projectionMatrix*c; if(position.x<uCut && position.z<0. && vS!=5.) gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=max(uScale*uR/-c.z, 1.6); }`;
 const mkp = (fs, o = {}) => new THREE.RawShaderMaterial({vertexShader: 'precision highp float;' + vs, fragmentShader: 'precision highp float; uniform mat4 projectionMatrix; uniform float uR; varying vec3 vC; varying float vS;' + fs, uniforms: shared, ...o});
-const depthMat = mkp(`void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; float z=vC.z+uR*.75*sqrt(1.-r); gl_FragColor=vec4(-z, vS==3.?1.:0., 0., 1.); }`);
+const depthMat = mkp(`void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; float z=vC.z+uR*.75*sqrt(1.-r); gl_FragColor=vec4(-z, vS==3.?1.:vS==7.?-1.:0., 0., 1.); }`);
 const thickMat = mkp(`void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(2.*uR*sqrt(1.-r)*.12,0.,0.,1.); }`, {blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false});
 const pts = new THREE.Points(wg, depthMat); pts.frustumCulled = false; const wscene = new THREE.Scene(); wscene.add(pts);
 const fl = {type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter}, f32 = {type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter};
@@ -85,7 +85,7 @@ void main(){ vec3 bg=texture2D(sc,vUv).rgb; vec4 c=texture2D(t,vUv); vec3 col=bg
   vec3 n=normalize(cross(dx,dy)); if(!(n.z>-2.)) n=vec3(0.,0.,1.); if(n.z<0.) n=-n; vec3 v=normalize(-P); float k=min(texture2D(th,vUv).r,.03);
   float f=.02+.98*pow(1.-max(dot(n,v),0.),5.); vec2 off=n.xy*(.012+k*1.2); vec3 back=texture2D(sc,clamp(vUv-off,0.,1.)).rgb;
   back*=exp(-k*tint*vec3(8.,16.,95.)); vec3 w=normalize((inverse(view)*vec4(reflect(-v,n),0.)).xyz); vec3 h=normalize(v+L); float sp=pow(max(dot(n,h),0.),240.)*5.;
-  col=mix(back*(.9+.1*n.y),sky(w),f)+sp; col*=mix(.8,1.,smoothstep(0.,.45,n.z)); if(mark>.5) col=mix(col,vec3(.85,.10,.03)*(.45+.6*n.z)+sp*.5,.85*smoothstep(.25,.6,c.g)); }
+  col=mix(back*(.9+.1*n.y),sky(w),f)+sp; col*=mix(.8,1.,smoothstep(0.,.45,n.z)); if(mark>.5) col=mix(col,(c.g>0.?vec3(.85,.10,.03):vec3(.05,.22,.85))*(.45+.6*n.z)+sp*.5,.85*smoothstep(.25,.6,abs(c.g))); }
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -150,7 +150,7 @@ const tick = (t, v, f) => { const i = document.createElement('input'); i.type = 
 slide('Cut the urinal open', -.4, .4, 0, v => { cut.constant = -v; shared.uCut.value = v; });
 slide('Show the person', 0, 1, 1, v => { look.person = v; if (person) { person.visible = v > .02; person.traverse(o => { if (o.isMesh) { o.material.transparent = v < 1; o.material.opacity = v; o.castShadow = v > .5; } }); } });
 slide('Water color', 0, 3, 1.6, v => { show.uniforms.tint.value = v; });
-tick('Color escaped splash red', true, v => { show.uniforms.mark.value = +v; }); tick('Show the oval’s two points', true, v => { look.points = v; place(); });
+tick('Color escaped water', true, v => { show.uniforms.mark.value = +v; }); tick('Show the oval’s two points', true, v => { look.points = v; place(); });
 
 /* ---------- frames from the simulation ---------- */
 let run = -1, frames = [], mesh = -1, at = 0, live = true, playing = false, d0 = .0016, stamp = 0, clock = 0;
@@ -173,7 +173,7 @@ async function poll() {
 function put(i) { at = i; const f = frames[i]; if (!f) return; const a = wpos.array, q = f.q; for (let j = 0; j < f.n; j++) { const o = 4 * j; a[o] = q[o] / 1e4; a[o + 1] = q[o + 2] / 1e4; a[o + 2] = -q[o + 1] / 1e4; a[o + 3] = q[o + 3]; } wpos.clearUpdateRanges(); wpos.addUpdateRange(0, f.n * 4); wpos.needsUpdate = true; wg.setDrawRange(0, f.n); $('time').value = i; $('clock').textContent = f.t.toFixed(3) + ' s'; }
 const fx = (v, d = 1) => v == null || Number.isNaN(+v) || v === '' ? '–' : (+v).toFixed(d);
 function info(err) {
-  const s = stats; $('nums').innerHTML = `<dt>Splash that gets out</dt><dd class="big">${fx(s.out, 2)}%</dd><dt>Stream that misses</dt><dd>${fx(s.missed)}%</dd><dt>Average impact angle</dt><dd>${fx(s.angle, 0)}°</dd><dt>Water used</dt><dd>${fx(s.total_ml)} mL</dd>`;
+  const s = stats; $('nums').innerHTML = `<dt>Water that gets out</dt><dd class="big">${fx(s.out, 2)}%</dd><dt>Thrown out as drops (red)</dt><dd>${fx(s.thrown, 2)}%</dd><dt>Ran over the edge (blue)</dt><dd>${fx(s.ran, 2)}%</dd><dt>Stream that misses</dt><dd>${fx(s.missed)}%</dd><dt>Average impact angle</dt><dd>${fx(s.angle, 0)}°</dd><dt>Water used</dt><dd>${fx(s.total_ml)} mL</dd>`;
   const over = s.done; $('play').textContent = over ? 'Run again' : playing ? 'Pause water' : s.t ? 'Continue' : 'Start water'; $('save').disabled = !s.t || !!sweeping;
   say(err ? 'The simulation stopped. ' + err : sweeping ? sweeping : s.full ? 'This test reached the water limit. Use a coarser grain for longer tests.' : over ? 'Test finished. Drag the bar to replay it, or save it.' : playing ? 'Simulating in slow motion.' : '');
 }

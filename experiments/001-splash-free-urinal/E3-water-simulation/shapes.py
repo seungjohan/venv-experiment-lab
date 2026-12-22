@@ -45,6 +45,8 @@ SETTINGS = {
     "f_depth": ("Urinal", "Distance to wall", "cm", 5, 45, 0.5, 30, "flat"),
     "f_tilt": ("Urinal", "Wall tilt", "°", -45, 70, 1, 0, "flat"),
     "f_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 42, "flat"),
+    "rim": ("Urinal", "Rim curls inward", "cm", 0, 6, 0.1, 0, ALL),
+    "rim_w": ("Urinal", "Rim curl starts this far inside", "cm", 1, 10, 0.1, 3, ALL),
     "thick": ("Urinal", "Ceramic thickness", "cm", 0.8, 6, 0.1, 2.2, ALL),
     "duration": ("Simulation", "Length of test", "s", 0.2, 5, 0.1, 1, ALL),
     "detail": ("Simulation", "Water grain (smaller = finer, slower)", "mm", 0.9, 2.4, 0.1, 1.2, ALL),
@@ -101,7 +103,26 @@ class Shape:
             self.r, self.drop, self.R = r[::-1], np.clip(drop[::-1], -0.6, 1.2), R
         self.c = c
 
-    def free(self, q):
+    def curl(self, depth):
+        """How far the rim reaches inward: a quarter ellipse that turns running water back."""
+        w = self.c["rim_w"]
+        t = np.clip(1 - depth / w, 0, 1)
+        return self.c["rim"] * (1 - np.sqrt(1 - t * t))
+
+    def free(self, q, h=1e-4):
+        f = self.wall(q)
+        if self.c["rim"] <= 0:
+            return f
+        near = (q[:, 1] < self.c["rim_w"]) & (q[:, 1] > -0.02)
+        r = q[near]
+        slope = np.sqrt(sum(((self.wall(r + h * e) - self.wall(r - h * e)) / (2 * h)) ** 2 for e in np.eye(3)))
+        f[near] -= self.curl(r[:, 1]) * slope
+        if self.lip > 0:  # the front lip curls the same way
+            f = np.minimum(f, np.maximum(q[:, 1] - self.curl(self.lip - q[:, 2]), q[:, 2] - self.lip))
+        return f
+
+    def wall(self, q):
+        """The shape without its rim."""
         c, x, y, z = self.c, q[:, 0], q[:, 1], q[:, 2] - self.up
         if self.kind == "ordinary":
             t = np.radians(c["o_tilt"])
@@ -120,10 +141,6 @@ class Shape:
             return smin(wall, z - c["s_floor"], 1.14 - z, k=0.01)
         r = np.hypot(x, y + 0.05)
         return smin(z - c["h_height"] + np.interp(r, self.r, self.drop), self.R - r, 1.14 - z, k=0.006)
-
-    def distance(self, q, h=1e-4):
-        g = np.sqrt(sum(((self.free(q + h * e) - self.free(q - h * e)) / (2 * h)) ** 2 for e in np.eye(3)))
-        return self.free(q) / np.maximum(g, 0.05)
 
 
 def grid(lo, hi, step):
@@ -148,18 +165,24 @@ def ceramic(shape, step=0.0075):
     T = shape.T
     lo, hi = (-0.38, -T - 0.02, -0.02), (0.38, 0.54, TOP + 0.03)
     ax, q = grid(lo, hi, step)
-    f = shape.free(q).reshape([len(a) for a in ax])
-    slope = np.sqrt(sum(g**2 for g in np.gradient(f, step)))
-    d, z, y = np.clip(f / np.maximum(slope, 0.05), -0.2, 0.2).ravel(), q[:, 2], q[:, 1]
+    size = [len(a) for a in ax]
+
+    def distance(f):
+        f = f.reshape(size)
+        slope = np.sqrt(sum(g**2 for g in np.gradient(f, step)))
+        return np.clip(f / np.maximum(slope, 0.05), -0.2, 0.2).ravel()
+
+    d, z, y = distance(shape.free(q)), q[:, 2], q[:, 1]
+    plain = distance(shape.wall(q)) if shape.c["rim"] > 0 else d
     # The front panel stands in front of the opening, below the lip, with a rounded edge.
     front = -T / (1 + np.exp(np.clip((z - shape.lip) / 0.004, -50, 50)))
-    limits = [d + T, y - front, TOP - z, z - 0.005]
+    limits = [plain + T, y - front, TOP - z, z - 0.005]
     if shape.kind == "flat":
         limits.append(0.30 - np.abs(q[:, 0]))
     # The outer skin needs the opening closed in y, but the oval may reach past the wall.
     body = smin(*limits, k=0.003)
     hollow = np.minimum(d, np.maximum(y, z - shape.lip))
-    f = smin(body, -hollow, k=0.003).reshape([len(a) for a in ax])
+    f = smin(body, -hollow, k=0.003).reshape(size)
     f[[0, -1]] = f[:, [0, -1]] = f[:, :, [0, -1]] = -0.01
     if f.max() <= 0:
         return np.zeros((0, 3)), np.zeros((0, 3), int), np.zeros((0, 3))
