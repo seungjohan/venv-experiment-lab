@@ -1,0 +1,18 @@
+[project]
+name = "venv-experiment-lab"
+version = "0.6"
+description = "An invention lab: model ideas in 3D and test them with physics"
+requires-python = "==3.12.*"
+dependencies = [
+    "build123d==0.15.0",
+    "ocp-viewer==1.4.0",
+    # 3.10.0 is the version tested on this Intel Mac; 4.2.0 did not install.
+    "mujoco==3.10.0",
+    "taichi==1.7.2",
+    "scikit-image>=0.26.0",
+]
+
+[tool.uv]
+package = false
+no-build = true
+environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]

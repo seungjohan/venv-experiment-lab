@@ -1,0 +1,40 @@
+"""Known answers for a stream, then splash off a flat plate at different angles."""
+import sys, time
+import numpy as np, taichi as ti
+from sph import Jet, Water, RHO, G
+
+ti.init(arch=ti.gpu, log_level=ti.ERROR)
+
+
+class Plate:
+    lip = -1.0
+
+    def __init__(self, angle):
+        self.n = np.array([0, -np.sin(angle), np.cos(angle)])
+        self.p = np.array([0, 0.22, 0.6])
+
+    def free(self, p):
+        return (p - self.p) @ self.n
+
+
+speed = 2.0
+for deg in map(float, sys.argv[1:] or ["90"]):
+    w = Water(cap=40000, **eval(__import__("os").environ.get("W", "{}")))
+    a = np.radians(deg)
+    w.set_shape(Plate(a)); w.g[None] = 0  # no gravity: the angle is then exact
+    j = Jet(w, (0, 0.10, 0.6), speed, ripple=float(__import__("os").environ.get("RIPPLE", 0.03)))
+    t0, force, T = time.time(), [], 0.22
+    n = int(T / w.dt)
+    for i in range(n):
+        j.step(w.dt); w.step()
+        if i == int(0.6 * n): w.push.fill(0); m0 = i
+    imp = w.push.to_numpy()[2] / (n - 1 - m0)
+    x, v, s = w.x.to_numpy()[: w.n], w.v.to_numpy()[: w.n], w.s.to_numpy()[: w.n]
+    N = Plate(a).n; h = (x - Plate(a).p) @ N; hit = s >= 2
+    # Splash: touched the plate, then left it by more than 10 mm, still moving away.
+    up = hit & (h > 0.010) & (v @ N > 0.05)
+    # The same, leaving out the first water to arrive: its blunt front always splashes.
+    late = np.arange(w.n) > 0.35 * w.n
+    steady = 100 * (up & late).sum() / max((hit & late).sum(), 1)
+    fz = RHO * j.rate * speed * np.sin(a) * N[2]
+    print(f"{deg:4.0f} deg: n={w.n} finite={np.isfinite(x).all()} splash={100 * up.sum() / max(hit.sum(), 1):6.2f}% steady={steady:5.2f}% thrown speed={np.linalg.norm(v[up], axis=1).mean() if up.any() else 0:.2f} below plate={(h < -0.001).sum()} rho99={np.percentile(w.rho.to_numpy()[: w.n], 99):.0f}" + (f" force up {imp:.4f} N, expected {fz:.4f}" if N[2] > 0.05 else "") + f" | {time.time() - t0:.0f}s {1000 * (time.time() - t0) / n:.2f} ms/step", flush=True)

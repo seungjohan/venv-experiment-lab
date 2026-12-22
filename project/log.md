@@ -1,0 +1,13 @@
+# Agent Interaction Log
+
+One row per session, newest last. Detail lives in [`log/`](log/), one file per
+session named `YYYY-MM-DD-vX-Y.md`. Protocol: see [CLAUDE.md](../CLAUDE.md).
+
+| Date | Agent | Summary | PRD | Detail |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-23 | Claude Code (Sonnet 5.6) | **Project started.** Standard files set up; desktop-chat research carried over; urinal paper checked. | v0.1 | [2026-12-23-v0-1.md](log/2026-12-23-v0-1.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Reframed as an invention lab.** Added sparks, board, templates and invention 001. | v0.2 | [2026-12-23-v0-2.md](log/2026-12-23-v0-2.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Lab guide.** Process researched, tools tested on this Intel Mac, stack corrected. | v0.3 | [2026-12-23-v0-3.md](log/2026-12-23-v0-3.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Tools, directories, expert labs.** Tools installed except FreeCAD; ideas and experiments split; README rebuilt. | v0.4 | [2026-12-23-v0-4.md](log/2026-12-23-v0-4.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **First case.** Oval and spiral far better than an ordinary urinal in a computer model. | v0.5 | [2026-12-23-v0-5.md](log/2026-12-23-v0-5.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Live splash lab.** Fluid simulation with every condition adjustable. | v0.6 | [2026-12-23-v0-6.md](log/2026-12-23-v0-6.md) |

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Splash test: urinal shapes</title>
+<style>
+:root{--ink:#17232b;--soft:#5b6b75;--line:#d5dde1;--bg:#eef2f3;--card:#fff;--go:#0b6e78}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh}
+#view{position:relative;min-height:0}#view canvas{display:block}aside{background:var(--card);border-left:1px solid var(--line);padding:20px;overflow:auto}
+h1{font-size:19px;margin:0 0 4px}p{margin:0 0 14px;color:var(--soft)}h2{font-size:13px;margin:18px 0 6px}
+.set{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;padding:6px 10px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:#fff}button:focus-visible{outline:3px solid #e29a2d;outline-offset:1px}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;font-variant-numeric:tabular-nums}dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right}
+.bar{height:10px;border-radius:3px;background:linear-gradient(90deg,#1c7f8a 0 33%,#e8c468 45%,#c2402b)}.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+.key span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.key div{margin:3px 0}
+#msg{position:absolute;left:16px;top:16px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 12px;max-width:calc(100% - 32px)}
+@media(max-width:800px){body{grid-template-columns:1fr;grid-template-rows:52vh auto;height:auto}aside{border-left:0;border-top:1px solid var(--line)}#view{height:52vh}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"><div id="msg" role="status">Loading the 3D view (needs internet)…</div></div>
+<aside><h1>Which shape keeps splash in?</h1><p>Drag to turn, scroll to zoom. A computer estimate, not a measurement.</p>
+<h2>Shape</h2><div class="set" id="shape"></div><h2>Person's height</h2><div class="set" id="tall"></div><h2>Stream speed</h2><div class="set" id="speed"></div>
+<h2>This shape, average over 108 streams, 180 cm person</h2><dl id="nums"></dl>
+<h2>Impact angle on the wall</h2><div class="bar"></div><div class="ends"><span>0°</span><span style="margin-right:33%">30°</span><span>90°</span></div>
+<h2>Key</h2><div class="key"><div><span style="background:#e2a100"></span>Stream, and the point where it starts</div><div><span style="background:#2f7fd1"></span>Drops that stay in</div><div><span style="background:#d0312d"></span>Drops that get out</div><div id="f2key"><span style="background:#7a3fb0"></span>Second point of the oval</div></div></aside>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const D=/*DATA*/null,$=i=>document.getElementById(i),box=$('view');
+const S={shape:3,tall:180,speed:1.6};
+// Optional start view, for example viewer.html#1-180-0.8
+const go=location.hash.slice(1).split('-').map(Number);if(D.shapes[go[0]]&&go.length===3)[S.shape,S.tall,S.speed]=go;
+let R;try{R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){$('msg').textContent='This browser cannot show 3D. Try Chrome or Safari with graphics acceleration on.';throw e}
+box.appendChild(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e4eaec');const cam=new THREE.PerspectiveCamera(38,1,.01,20);
+cam.position.set(2.35,1.75,1.75);const ctl=new OrbitControls(cam,R.domElement);ctl.target.set(0,.88,.1);
+scene.add(new THREE.HemisphereLight('#ffffff','#9aa7ad',2.2));const sun=new THREE.DirectionalLight('#fff',1.6);sun.position.set(2,3,2);scene.add(sun);
+scene.add(new THREE.GridHelper(3,30,'#9fb0b7','#c6d0d4'));
+// model (x, y into the wall, z up) -> three (x, up, toward the viewer)
+const P=(x,y,z)=>new THREE.Vector3(x,z,-y);
+const A=new THREE.Color('#1c7f8a'),B=new THREE.Color('#e8c468'),C=new THREE.Color('#c2402b');
+const col=a=>a<=30?A.clone():a<45?A.clone().lerp(B,(a-30)/15):B.clone().lerp(C,Math.min((a-45)/45,1));
+let bag=new THREE.Group(),anim=[];scene.add(bag);
+function capsule(a,b,r,m){const d=b.clone().sub(a),g=new THREE.Mesh(new THREE.CapsuleGeometry(r,d.length(),6,14),m);g.position.copy(a).addScaledVector(d,.5);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());bag.add(g)}
+function ball(p,r,c){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),new THREE.MeshStandardMaterial({color:c}));m.position.copy(p);bag.add(m);return m}
+function person(st){const k=st/180,y=-D.gap-.09-.11*k,m=new THREE.MeshStandardMaterial({color:'#8d9aa1',transparent:true,opacity:.45,depthWrite:false});
+ const q=(x,z,dy=0)=>P(x*k,y+dy,z*k);capsule(q(0,1.02),q(0,1.34),.135*k,m);
+ for(const s of[-1,1]){capsule(q(s*.09,.09),q(s*.09,.86),.065*k,m);capsule(q(s*.21,1.4),q(s*.25,.92),.042*k,m)}
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.105*k,20,16),m);h.scale.y=1.2;h.position.copy(q(0,1.67));bag.add(h);
+ ball(P(0,-D.gap,D.heights[st]),.013,'#e2a100')}
+function draw(){scene.remove(bag);bag=new THREE.Group();scene.add(bag);anim=[];const s=D.shapes[S.shape];
+ const g=new THREE.BufferGeometry(),n=s.v.length/3,pos=new Float32Array(s.v.length),c=new Float32Array(s.v.length);
+ for(let i=0;i<n;i++){P(s.v[3*i]/1e3,s.v[3*i+1]/1e3,s.v[3*i+2]/1e3).toArray(pos,3*i);col(s.a[i]).toArray(c,3*i)}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(s.t);g.computeVertexNormals();
+ bag.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55,transparent:true,opacity:.82})));
+ {const q=[],I=[];for(let i=0;i<s.front.length;i+=2){const x=s.front[i]/1e3,z=s.front[i+1]/1e3,b=q.length/3;for(const[u,w]of[[0,0],[.01,0],[.01,.01],[0,.01]])q.push(x+u,z+w,0);I.push(b,b+1,b+2,b,b+2,b+3)}
+  if(I.length){const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(q,3));h.setIndex(I);h.computeVertexNormals();bag.add(new THREE.Mesh(h,new THREE.MeshStandardMaterial({color:'#c9d3d7',side:THREE.DoubleSide,transparent:true,opacity:.6,depthWrite:false})))}}
+ person(S.tall);if(s.f2)ball(P(...s.f2),.013,'#7a3fb0');$('f2key').hidden=!s.f2;
+ const k=s.scenes[S.tall+'-'+S.speed];
+ if(k){const pts=[];for(let i=0;i<k.stream.length;i+=3)pts.push(P(k.stream[i]/1e3,k.stream[i+1]/1e3,k.stream[i+2]/1e3));
+  bag.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.0035,8),new THREE.MeshStandardMaterial({color:'#e2a100'})));
+  const N=k.out.length,F=k.drops.length/3/N,dot=new THREE.SphereGeometry(.004,8,6);
+  for(let j=0;j<N;j++){const path=[];for(let f=0;f<F;f++){const o=3*(j*F+f);path.push(P(k.drops[o]/1e3,k.drops[o+1]/1e3,k.drops[o+2]/1e3))}
+   const color=k.out[j]?'#d0312d':'#2f7fd1',l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color,transparent:true,opacity:k.out[j]?.6:.3}));bag.add(l);
+   const m=new THREE.Mesh(dot,new THREE.MeshBasicMaterial({color}));bag.add(m);anim.push([m,path])}
+  const out=k.out.reduce((a,b)=>a+b,0);$('msg').textContent=`${s.name}: hits at ${k.angle}°. ${out} of ${N} drawn drops get out.`}
+ else $('msg').textContent=`${s.name}: this stream misses the opening for a ${S.tall} cm person.`;
+ const f=(v,d=1)=>v==null?'–':v.toFixed(d);
+ $('nums').innerHTML=[['Splash that gets out (0–100)',f(s.main.escaping,2)],['Streams that miss',f(s.main.missed,0)+'%'],['Average impact angle',f(s.main.angle,0)+'°'],['Surface at or under 30°',s.safe+'%']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+ for(const id of['shape','tall','speed'])[...$(id).children].forEach(b=>b.setAttribute('aria-pressed',String(S[id])===b.dataset.v))}
+function set(id,items){for(const[v,t]of items){const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{S[id]=v;draw()};$(id).append(b)}}
+set('shape',D.shapes.map((s,i)=>[i,s.name]));set('tall',[[160,'160 cm'],[180,'180 cm'],[200,'200 cm']]);set('speed',[[.8,'Slow'],[1.6,'Medium'],[2.4,'Fast']]);
+function size(){const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}new ResizeObserver(size).observe(box);size();draw();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+R.setAnimationLoop(t=>{const u=still?1:(t/1600)%1;for(const[m,p]of anim){const x=u*(p.length-1),i=Math.min(Math.floor(x),p.length-2);m.position.lerpVectors(p[i],p[i+1],x-i)}ctl.update();R.render(scene,cam)});
+</script></body></html>

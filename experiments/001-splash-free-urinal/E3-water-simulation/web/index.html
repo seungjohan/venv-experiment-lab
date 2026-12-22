@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Splash lab</title>
+<link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body>
+<aside id="controls" aria-label="Settings"><header><h1>Splash lab</h1><p>Change anything. Stream, liquid and person settings act while the water runs. Urinal settings restart it.</p></header>
+<div class="row" id="shapes" role="group" aria-label="Urinal shape"></div><div id="groups"></div></aside>
+<main><div id="view"></div>
+<div id="say" role="status"></div>
+<div id="bar"><button id="play" class="go">Start water</button><button id="again">Restart</button>
+<input id="time" type="range" min="0" max="0" value="0" aria-label="Replay position"><span id="clock">0.000 s</span>
+<button id="replay" aria-pressed="false">Replay</button><label>Replay speed <input id="rate" type="number" min="0.01" max="2" step="0.01" value="0.1"> ×</label></div></main>
+<aside id="results" aria-label="Results"><h2>This test</h2><dl id="nums"></dl><button id="save">Save this test</button>
+<h2>Test a range</h2><p>Pick one setting. The lab runs every step and saves each result.</p>
+<label class="f">Setting <select id="sk"></select></label>
+<div class="three"><label>From <input id="s0" type="number"></label><label>To <input id="s1" type="number"></label><label>Steps <input id="sn" type="number" min="2" max="25" value="5"></label></div>
+<button id="sweep">Run the range</button><div id="chart"></div>
+<h2>Saved tests</h2><div id="runs"></div>
+<h2>View</h2><div id="look"></div></aside>
+<script type="module" src="app.js"></script></body></html>

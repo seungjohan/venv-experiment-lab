@@ -1,0 +1,25 @@
+node_modules
+dist
+build
+.next
+# Owner's words and personal data stay local (see CLAUDE.md).
+# Remove these lines only if the repo stays private forever.
+project/log/
+project/prompt.md
+project/thoughts/
+project/thoughts.md
+project/backlog.md
+related/
+# Databases, secrets, OS files
+*.db
+*.db-*
+*.sqlite
+.env*
+!.env.example
+*.p8
+*.p12
+.DS_Store
+# Python and Blender
+.venv/
+__pycache__/
+*.blend1
