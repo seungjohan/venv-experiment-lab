@@ -85,5 +85,16 @@ opening, not to the published design. Wall drag here is also a rough estimate, s
 **The prediction failed for the spiral:** its run-off did not change. For the oval and ordinary shapes the amount
 halved, but that is only about a dozen particles against about half a dozen, so it could be chance.
 
+### Does the oval really beat an ordinary urinal?
+Both faced the same eight random streams (1.3 to 2.5 m/s, varied aim, 3 to 10 cm away, 0.5 s of water). See `repeat.py`.
+
+| Average of eight | Oval | Ordinary | Difference (95% range) |
+| :-- | --: | --: | :-- |
+| Impact angle | 10.8° | 20.8° | 9.9° lower (6.2° to 15.8°) |
+| Water that got out | 0.000% | 0.014% | 0.014 points lower (0 to 0.043) |
+
+**Not shown for escaped water:** seven of the eight streams were a 0% tie. **Clear for the angle:** the oval was lower
+all eight times. The lab cannot make fine mist, so 0% here does not mean no splash in real life.
+
 ## What I learned (owner)
 - [ ] 

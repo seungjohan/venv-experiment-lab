@@ -12,3 +12,4 @@ session named `YYYY-MM-DD-vX-Y.md`. Protocol: see [CLAUDE.md](../CLAUDE.md).
 | 2026-12-23 | Claude Code (Opus 5.6) | **First case.** Oval and spiral far better than an ordinary urinal in a computer model. | v0.5 | [2026-12-23-v0-5.md](log/2026-12-23-v0-5.md) |
 | 2026-12-23 | Claude Code (Opus 5.6) | **Live splash lab.** Fluid simulation with every condition adjustable. | v0.6 | [2026-12-23-v0-6.md](log/2026-12-23-v0-6.md) |
 | 2026-12-23 | Claude Code (Opus 5.6) | **Curled rim.** Built and tested; it did not fix the spiral. | v0.7 | [2026-12-23-v0-7.md](log/2026-12-23-v0-7.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Repeat test.** Escaped water ties near 0%; the oval has the shallower impact angle every time. | v0.8 | [2026-12-23-v0-8.md](log/2026-12-23-v0-8.md) |
