@@ -1,6 +1,6 @@
 # venv-experiment-lab PRD
 
-**Version:** v0.11 · **Status:** idea stage
+**Version:** v0.12 · **Status:** idea stage
 
 The full product design currently lives in [README.md](../../README.md). This file
 becomes the authoritative spec once the name (Q1) and platform (Q2) are decided;
@@ -23,3 +23,4 @@ The single serialisation point. One row per version.
 | v0.9 | 2026-12-23 | Splash made is measured, including drops that stay inside; repeat test at a chosen water grain. |
 | v0.10 | 2026-12-23 | Any sealed 3D model can be loaded and tested like a built-in shape. |
 | v0.11 | 2026-12-24 | Design search (E5), "Oval arc" shape, 3D splash graph and splash map; splash must have air under it to count. |
+| v0.12 | 2026-12-25 | Wall friction follows the water film's thickness; sliders for drain radius, wall friction and where the pointed back turns round (E6, running). |

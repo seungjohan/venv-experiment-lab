@@ -42,6 +42,9 @@ Prediction: a slightly worse quick score than the first arc, but less than half 
 3. `finals.py`: the E3 water simulation judges the finalists against the known shapes, on new streams.
 
 ## Result
+**Correction, 2026-12-25:** these tests used a guessed wall friction and streams of 28 to 70 mL/s, more than real people
+make. Do not rely on the bottom splash or the total ranking below; see [E6](../E6-calm-bottom/README.md) for the rematch.
+
 **Water simulation, eight streams, the same for every design** (0.8 s, 1.2 mm grain, % of the water, `finals-*.csv`):
 
 | Design | Splash at the landing spot | Splash at the bottom | Missed the urinal | Got out after landing |

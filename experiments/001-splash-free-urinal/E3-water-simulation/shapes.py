@@ -25,7 +25,9 @@ SETTINGS = {
     "visc": ("Liquid and gravity", "Thickness of liquid (1 = water)", "×", 0.5, 12, 0.1, 1, ALL),
     "contact": ("Liquid and gravity", "Surface repels water", "°", 0, 170, 1, 20, ALL),
     "gravity": ("Liquid and gravity", "Gravity (Earth 9.81, Moon 1.62)", "m/s²", 0, 25, 0.01, 9.81, ALL),
+    "drag": ("Liquid and gravity", "Wall friction (1 = real water film)", "×", 0, 10, 0.1, 1, ALL),
     "raise": ("Urinal", "Mount higher or lower", "cm", -30, 30, 0.5, 0, ALL),
+    "drain_r": ("Urinal", "Drain radius", "cm", 0.5, 10, 0.1, 2.2, ALL),
     "lip": ("Urinal", "Front lip height", "cm", 5, 90, 0.5, 60, "ordinary oval arc spiral flat"),
     "o_width": ("Urinal", "Inside width", "cm", 15, 60, 0.5, 34, "ordinary"),
     "o_depth": ("Urinal", "Inside depth", "cm", 10, 45, 0.5, 30, "ordinary"),
@@ -46,6 +48,7 @@ SETTINGS = {
     "a_side": ("Urinal", "Stretch sideways (1 = true oval)", "×", 0.5, 2, 0.05, 1.6, "arc"),
     "a_lean": ("Urinal", "Upper wall leans away", "°", -30, 30, 0.5, -1, "arc"),
     "a_point": ("Urinal", "Pointed back (0 = round)", "×", 0, 3, 0.05, 2.5, "arc"),
+    "a_round": ("Urinal", "Pointed back turns round below", "cm", 0, 90, 0.5, 0, "arc"),
     "s_angle": ("Urinal", "Spiral angle", "°", 10, 70, 1, 30, "spiral"),
     "s_depth": ("Urinal", "Inside depth", "cm", 10, 45, 0.5, 35, "spiral"),
     "s_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 15, "spiral"),
@@ -176,7 +179,11 @@ class Shape:
             return self.a - (np.linalg.norm(u - self.f1, axis=1) + np.linalg.norm(u - self.f2, axis=1)) / 2
         if self.kind == "arc":
             over = np.maximum(z - self.zc, 0)
-            y = y - over * np.tan(np.radians(c["a_lean"])) + c["a_point"] * (np.hypot(x, 0.012) - 0.012)
+            point = c["a_point"]
+            if c["a_round"] > 0:  # fades over the 15 cm under that height
+                t = np.clip((z - c["a_round"]) / 0.15 + 1, 0, 1)
+                point = point * t * t * (3 - 2 * t)
+            y = y - over * np.tan(np.radians(c["a_lean"])) + point * (np.hypot(x, 0.012) - 0.012)
             u = np.stack([x / c["a_side"], y, z - over], 1)
             f = self.a - (np.linalg.norm(u - self.f1, axis=1) + np.linalg.norm(u - self.f2, axis=1)) / 2
             return smin(f, 1.14 - z, k=0.006)

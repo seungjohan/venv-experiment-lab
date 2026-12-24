@@ -1,6 +1,6 @@
 [project]
 name = "venv-experiment-lab"
-version = "0.11"
+version = "0.12"
 description = "An invention lab: model ideas in 3D and test them with physics"
 requires-python = "==3.12.*"
 dependencies = [

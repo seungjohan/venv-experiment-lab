@@ -55,7 +55,11 @@ class Water:
         # Only for imported models: 0 outside, 1 inside the bowl, 2 material
         self.zone, self.zoned = ti.field(ti.i32, self.gn), ti.field(ti.i32, ())
         self.drain = ti.Vector.field(4, ti.f32, ())
-        self.g = ti.field(ti.f32, ())
+        self.g, self.drag = ti.field(ti.f32, ()), ti.field(ti.f32, ())
+        self.drag[None] = 1.0  # times the friction of a real water film; see film()
+        self.film = ti.field(ti.f32, cap)  # local thickness of the water on the wall, metres
+        self.nu = ti.field(ti.f32, ())
+        self.nu[None] = 1e-6
         self.out, self.aim = ti.Vector.field(3, ti.f32, ()), ti.Vector.field(3, ti.f32, ())
         self.g[None] = G
         # How much of the kernel lies behind a flat wall at each distance.
@@ -218,6 +222,8 @@ class Water:
                         if q < 1 and all(self.cell(self.x[j]) == cc):
                             r += self.norm * self.m * self.sig * (1 - q) ** 4 * (1 + 4 * q)
                 w = self.near(p)
+                # Water spread thinly fills less of the kernel, in proportion to its thickness.
+                self.film[i] = r / RHO / self.dlam[0]
                 if w[3] < self.H:
                     r += RHO * self.lam[ti.cast(ti.max(w[3], 0) / self.H * (LAM - 1), ti.i32)]
                 self.rho[i], self.wall[i] = ti.max(r, RHO), w
@@ -293,7 +299,10 @@ class Water:
                     if vn < 0:
                         self.push[2] -= self.m * vn * nrm[2] / dt
                         v -= vn * nrm
-                    v *= 1 - ti.min(dt * 6.0, 1.0)  # drag of the wet wall
+                    # Drag of the wall on a smooth film of thickness h: 3 nu / h^2 for the whole film. Only the
+                    # first layer feels it here, so it carries the share of the layers above it too.
+                    h = self.film[i]
+                    v *= ti.exp(-dt * self.drag[None] * 3 * self.nu[None] / (h * ti.min(h, self.d0)))
                 if s == 2 and self.fly[i] == 0 and self.x[i][1] > 0 and w[3] > 0.010:
                     e = 0.5 * self.gd
                     q = self.x[i]

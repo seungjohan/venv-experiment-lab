@@ -70,7 +70,8 @@ class Sim:
         """Settings that can change while the water is running."""
         self.water.set_sound(sound_speed(p))
         self.water.set_liquid(p["tension"] / 1000, p["contact"], 0.03 * p["visc"])
-        self.water.g[None] = p["gravity"]
+        self.water.g[None], self.water.drag[None], self.water.nu[None] = p["gravity"], p["drag"], 1e-6 * p["visc"]
+        self.water.drain[None][3] = p["drain_r"] / 100
         self.jet.aim(outlet(p), p["speed"], np.radians(p["pitch"]), np.radians(p["yaw"]), p["width"] / 2000, p["ripple"] / 100)
 
     def loop(self):
