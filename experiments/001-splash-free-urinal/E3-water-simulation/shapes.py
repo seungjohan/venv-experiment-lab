@@ -6,6 +6,8 @@ Lengths are in cm and angles in degrees here; the shapes convert to metres.
 
 import numpy as np
 
+from models import Model, found
+
 G = 9.81
 # key: (group, label, unit, lowest, highest, step, start, which shapes it applies to)
 ALL = "*"
@@ -45,9 +47,13 @@ SETTINGS = {
     "f_depth": ("Urinal", "Distance to wall", "cm", 5, 45, 0.5, 30, "flat"),
     "f_tilt": ("Urinal", "Wall tilt", "°", -45, 70, 1, 0, "flat"),
     "f_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 42, "flat"),
-    "rim": ("Urinal", "Rim curls inward", "cm", 0, 6, 0.1, 0, ALL),
-    "rim_w": ("Urinal", "Rim curl starts this far inside", "cm", 1, 10, 0.1, 3, ALL),
-    "thick": ("Urinal", "Ceramic thickness", "cm", 0.8, 6, 0.1, 2.2, ALL),
+    "rim": ("Urinal", "Rim curls inward", "cm", 0, 6, 0.1, 0, "ordinary oval spiral horn flat"),
+    "rim_w": ("Urinal", "Rim curl starts this far inside", "cm", 1, 10, 0.1, 3, "ordinary oval spiral horn flat"),
+    "thick": ("Urinal", "Ceramic thickness", "cm", 0.8, 6, 0.1, 2.2, "ordinary oval spiral horn flat"),
+    "m_width": ("Urinal", "Stretch width", "%", 50, 170, 1, 100, "models"),
+    "m_depth": ("Urinal", "Stretch depth", "%", 50, 170, 1, 100, "models"),
+    "m_height": ("Urinal", "Stretch height", "%", 50, 170, 1, 100, "models"),
+    "m_tilt": ("Urinal", "Lean back", "°", -30, 30, 1, 0, "models"),
     "duration": ("Simulation", "Length of test", "s", 0.2, 5, 0.1, 1, ALL),
     "detail": ("Simulation", "Water grain (smaller = finer, slower)", "mm", 0.9, 2.4, 0.1, 1.2, ALL),
 }
@@ -56,8 +62,21 @@ LIPS = {"ordinary": 60, "oval": 60, "spiral": 43, "horn": 0, "flat": 45}
 TOP = 1.30
 
 
+def load_models():
+    """Add every imported 3D model as a shape. Safe to call again after adding one."""
+    new = found()
+    for k in [k for k in SHAPES if k.startswith("m_") and k not in new]:
+        del SHAPES[k]
+    SHAPES.update(new)
+    for k in ("m_width", "m_depth", "m_height", "m_tilt"):
+        SETTINGS[k] = (*SETTINGS[k][:7], " ".join(["models", *new]))
+
+
+load_models()
+
+
 def defaults(shape="oval"):
-    return {"shape": shape, **{k: v[6] for k, v in SETTINGS.items()}, "lip": LIPS[shape]}
+    return {"shape": shape, **{k: v[6] for k, v in SETTINGS.items()}, "lip": LIPS.get(shape, 60)}
 
 
 def clean(p):
@@ -81,6 +100,10 @@ def smin(*v, k):
     v = np.stack(v)
     m = v.min(axis=0)
     return m - k * np.log(np.exp(-(v - m) / k).sum(axis=0))
+
+
+def make(p):
+    return Model(p) if p["shape"].startswith("m_") else Shape(p)
 
 
 class Shape:
@@ -150,6 +173,8 @@ def grid(lo, hi, step):
 
 def drain(shape):
     """The lowest open point inside, or None if there is no space."""
+    if isinstance(shape, Model):
+        return None  # found together with its walls
     _, q = grid((-0.02, 0.005, 0.0), (0.02, 0.45, TOP), 0.01)
     q = q[shape.free(q) > 0]
     if not len(q):
@@ -160,6 +185,8 @@ def drain(shape):
 
 def ceramic(shape, step=0.0075):
     """The solid body as a smooth surface: points, triangles, outward directions."""
+    if isinstance(shape, Model):
+        return shape.surface()
     from skimage.measure import marching_cubes
 
     T = shape.T

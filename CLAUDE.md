@@ -36,7 +36,7 @@ separate from any one invention.
 - Every test gets `experiments/NNN-name/E#-name/README.md` and a row in [`experiments/README.md`](experiments/README.md). Write the prediction **before** running it, and record failures too.
 - "What I learned" and the reason for parking or killing an idea are the owner's to write.
 - Follow [`docs/guide/lab-guide.md`](docs/guide/lab-guide.md). This Mac is Intel: check a tool supports it before suggesting it.
-- Experiments are virtual only: no 3D printing or physical tests. The owner cares most about the physics engine and realistic 3D design.
+- Experiments are virtual only: no 3D printing or physical tests. The owner cares most about the physics engine and realistic 3D design. Modeling serves experimenting: a new model should be ready to test, not just to look at.
 - Make every condition a free slider or typed number, never a few presets.
 - Say plainly what a simulation does not prove.
 - Ideas may be patentable: do not publish or push them anywhere public without asking.

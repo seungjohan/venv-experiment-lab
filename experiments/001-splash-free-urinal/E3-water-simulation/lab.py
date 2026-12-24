@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 import taichi as ti
 
-from shapes import SETTINGS, SHAPES, Shape, ceramic, clean, defaults, drain, outlet
+from shapes import SETTINGS, SHAPES, ceramic, clean, defaults, drain, load_models, make, outlet
 from sph import Jet, Water
 
 HERE = Path(__file__).parent
@@ -54,7 +54,7 @@ class Sim:
             ti.init(arch=ti.gpu, log_level=ti.ERROR, offline_cache=True)
             self.water = Water(d0=p["detail"] / 1000, cap=CAP, c=c)
         if new_water or any(old.get(k) != p[k] for k in SHAPE_KEYS):
-            shape = Shape(p)
+            shape = make(p)
             self.water.set_shape(shape, drain=drain(shape))
             if any(old.get(k) != p[k] for k in SHAPE_KEYS):
                 v, t, n = ceramic(shape)
@@ -117,11 +117,15 @@ class Sim:
         hits = w.hits.to_numpy()
         inside, thrown, drained, missed, ran = ((s == k).sum() for k in (2, 3, 4, 5, 7))
         out = thrown + ran
+        fly, touched = w.fly.to_numpy()[:n], (s == 2) | (s == 3) | (s == 4) | (s == 7)
+        # Steady part: leaves out the first third of the water, whose blunt front always splashes.
+        late = touched & (np.arange(n) > 0.35 * n)
         landed = max(inside + out + drained + missed, 1)
         ml = w.d0**3 * 1e6
         done = self.t >= self.p["duration"]
         self.stats = dict(
             t=round(self.t, 4), done=bool(done), out=100 * out / landed, thrown=100 * thrown / landed, ran=100 * ran / landed, missed=100 * missed / landed,
+            made=100 * (fly > 0).sum() / landed, steep=100 * (fly == 2).sum() / landed, steady=100 * ((fly > 0) & late).sum() / max(late.sum(), 1),
             angle=float(np.degrees(hits[1] / hits[0])) if hits[0] else None, out_ml=out * ml, total_ml=n * ml,
             particles=int(n), full=n >= CAP, landed_ml=float((inside + out + drained + missed) * ml),
         )
@@ -170,6 +174,7 @@ class Page(SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/setup":
+            load_models()  # a model added while the lab runs shows up on refresh
             return self.send(dict(settings=SETTINGS, shapes=SHAPES, defaults={s: defaults(s) for s in SHAPES}, now=sim.want))
         if u.path == "/mesh":
             return self.send(sim.mesh, "application/octet-stream")
@@ -200,7 +205,7 @@ class Page(SimpleHTTPRequestHandler):
 
 
 RUNS = HERE / "runs.csv"
-RESULTS = ["out", "thrown", "ran", "missed", "angle", "out_ml", "landed_ml", "t"]
+RESULTS = ["out", "thrown", "ran", "missed", "made", "steep", "steady", "angle", "out_ml", "landed_ml", "t"]
 
 
 def read_runs():

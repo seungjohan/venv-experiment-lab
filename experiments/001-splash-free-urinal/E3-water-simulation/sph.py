@@ -39,6 +39,8 @@ class Water:
         # 0 unused, 1 in the stream, 2 has touched the wall, 3 got out, 4 drained, 5 missed the opening,
         # 6 still inside the nozzle, where the speed is fixed, 7 got out by running over the edge
         self.s = ti.field(ti.i32, cap)
+        # Splash made: 1 touched a wall, then flew more than 10 mm off it; 2 the same, leaving steeper than 20 degrees
+        self.fly = ti.field(ti.i32, cap)
         self.count = ti.field(ti.i32, TABLE)
         self.slot = ti.field(ti.i32, (TABLE, SLOTS))
         self.push = ti.field(ti.f32, 3)
@@ -48,6 +50,8 @@ class Water:
         self.origin = ti.Vector([float(v) for v in lo])
         self.sdf = ti.field(ti.f32, self.gn)
         self.lip = ti.field(ti.f32, ())
+        # Only for imported models: 0 outside, 1 inside the bowl, 2 material
+        self.zone, self.zoned = ti.field(ti.i32, self.gn), ti.field(ti.i32, ())
         self.drain = ti.Vector.field(4, ti.f32, ())
         self.g = ti.field(ti.f32, ())
         self.out, self.aim = ti.Vector.field(3, ti.f32, ()), ti.Vector.field(3, ti.f32, ())
@@ -83,8 +87,14 @@ class Water:
 
     def set_shape(self, shape, lip=None, drain=None):
         ax = [self.glo[i] + self.gd * np.arange(self.gn[i]) for i in range(3)]
-        p = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
-        f = shape.free(p).reshape(self.gn)
+        self.zoned[None] = hasattr(shape, "volume")
+        if self.zoned[None]:
+            f, zone = shape.volume(ax)
+            self.zone.from_numpy(zone.astype("i4"))
+            drain = shape.low
+        else:
+            p = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+            f = shape.free(p).reshape(self.gn)
         slope = np.sqrt(sum(g**2 for g in np.gradient(f, self.gd)))
         d = np.clip(f / np.maximum(slope, 0.05), -0.03, 0.03)
         self.sdf.from_numpy(d.astype("f4"))
@@ -94,6 +104,7 @@ class Water:
     def reset(self):
         self.n = 0
         self.s.fill(0)
+        self.fly.fill(0)
         self.push.fill(0)
         self.hits.fill(0)
 
@@ -110,6 +121,7 @@ class Water:
                 self.x[at + i][j] = x[i, j]
                 self.v[at + i][j] = v[i, j]
             self.s[at + i] = 6 if nozzle else 1
+            self.fly[at + i] = 0
 
     @ti.func
     def dist(self, p):
@@ -123,6 +135,16 @@ class Water:
                 for k in ti.static(range(3)):
                     w *= f[k] if o[k] else 1 - f[k]
                 r += w * self.sdf[i + ti.Vector(o)]
+        return r
+
+    @ti.func
+    def outside(self, p):
+        """True where water has left an imported model's bowl."""
+        i, r = ti.round((p - self.origin) / self.gd, ti.i32), False
+        if self.zoned[None] == 1 and p[1] > 0:
+            r = True
+            if all(i >= 0) and i[0] < self.gn[0] and i[1] < self.gn[1] and i[2] < self.gn[2]:
+                r = self.zone[i] == 0
         return r
 
     @ti.func
@@ -241,8 +263,10 @@ class Water:
             elif self.alive(s):
                 v = self.v[i] + dt * self.a[i]
                 w = self.wall[i]
-                nrm = ti.Vector([w[0], w[1], w[2]])
+                nrm, p0 = ti.Vector([w[0], w[1], w[2]]), self.x[i]
                 if w[3] < 0.5 * self.d0:
+                    if s == 1 and (self.outside(p0 + 0.005 * nrm) or self.outside(p0 + 0.010 * nrm)):
+                        s = 5  # hit the outside of the model
                     if s == 1:
                         s = 2
                         self.hits[0] += 1
@@ -252,15 +276,26 @@ class Water:
                         self.push[2] -= self.m * vn * nrm[2] / dt
                         v -= vn * nrm
                     v *= 1 - ti.min(dt * 6.0, 1.0)  # drag of the wet wall
+                if s == 2 and self.fly[i] == 0 and self.x[i][1] > 0 and w[3] > 0.010:
+                    e = 0.5 * self.gd
+                    q = self.x[i]
+                    m = ti.Vector([self.dist(q + ti.Vector.unit(3, k) * e) - self.dist(q - ti.Vector.unit(3, k) * e) for k in range(3)])
+                    if q[2] < self.lip[None] and q[1] < self.dist(q):
+                        m = ti.Vector([0.0, 1.0, 0.0])
+                    away = v.dot(m.normalized(1e-9))
+                    if away > 0.05:
+                        self.fly[i] = 2 if away > 0.342 * v.norm() else 1
                 p = self.x[i] + dt * v
                 if w[3] < 0.1 * self.d0:
                     p += (0.1 * self.d0 - w[3]) * nrm
-                if s == 2 and p[1] < 0:
+                if s == 2 and (p[1] < 0 or self.outside(p)):
                     # Water still hugging the wall or lip ran out; anything else was thrown out.
                     s = 7 if w[3] < 0.006 or ti.abs(p[2] - self.lip[None]) < 0.006 else 3
+                    if s == 3 and self.fly[i] == 0:
+                        self.fly[i] = 1
                 if s == 1 and self.x[i][1] < 0 and p[1] >= 0 and (p[2] < self.lip[None] or self.dist(p) < 0):
                     s = 5  # ran into the front or the rim instead of going in
-                if s == 5 and p[1] > -0.001:
+                if s == 5 and p[1] > -0.001 and self.zoned[None] == 0:
                     p[1], v[1] = -0.001, -0.1 * ti.abs(v[1])
                 if p[2] < 0.001:
                     if s == 1:

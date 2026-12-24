@@ -96,5 +96,67 @@ Both faced the same eight random streams (1.3 to 2.5 m/s, varied aim, 3 to 10 cm
 **Not shown for escaped water:** seven of the eight streams were a 0% tie. **Clear for the angle:** the oval was lower
 all eight times. The lab cannot make fine mist, so 0% here does not mean no splash in real life.
 
+### How much splash does each shape make, inside and out?
+Splash made = water that touched a wall, then flew more than 1 cm off it. On a flat plate this matches
+`check_jet.py` at 90°, 60°, 30° and 15° (within 0.02 points). Same eight streams as above, 0.9 mm grain.
+
+**Prediction (agent, written before the runs):** the oval makes less than half the splash of the ordinary urinal.
+
+| Average of eight | Oval | Ordinary | Difference (95% range) |
+| :-- | --: | --: | :-- |
+| Splash made | 1.7% | 10.8% | 9.1 points lower (6.4 to 12.0) |
+| Splash made, leaving steeper than 20° | 0.6% | 4.1% | 3.5 points lower (2.5 to 4.5) |
+| Splash made, without the first third of the water | 0.8% | 4.8% | 4.0 points lower (2.3 to 5.6) |
+| Water that got out | 0.001% | 0.036% | 0.035 points lower (0.002 to 0.092) |
+
+**The prediction held:** the oval made about a sixth of the splash, and less in all eight streams. In stream 1 it made
+about half (6.5% against 12.6%), so aiming low is its weak spot.
+
+**Why the ordinary shape makes so much.** Three streams were traced again at 1.2 mm grain. Streams 0 and 6 splashed
+within 10 cm of the impact height (8.6% and 7.8%; oval 3.2% and 2.5%) and again lower down, where water runs into the
+bottom (5.2% and 4.3%; oval 0.1% both). So part of the oval's lead comes from its smoother run down to the drain, not only
+from the impact angle. Stream 1 hits so low that the two cannot be told apart in the ordinary shape.
+
+**Limits:** the ordinary shape is a simple box, not a real product; the solver still makes too much splash near 30°;
+fine mist is missing; one person height; eight streams.
+
+## Test your own 3D model
+Model it in Blender (or download one), then `uv run python add_model.py my-model.blend --name "My model"` and refresh the
+page. It takes .blend, .glb, .obj and .stl. The model must be sealed, real size, and face the front view. Every slider,
+range test and script then works on it, plus stretch and lean sliders.
+
+**Check (`check_model.py`):** the oval was saved as a plain 3D file and loaded back. Its walls were within 0.3 mm of the
+formula. Splash made was 3.31% against 3.25% (stream 0) and 8.17% against 8.05% (stream 1), 1.2 mm grain.
+Details smaller than about 5 mm are lost.
+
+### Does the oval still win against a realistic urinal?
+`models/realistic-urinal.blend`: rounded back, sloped bottom, projecting lip. Same eight streams, 0.9 mm grain.
+
+**Prediction (agent, written before the runs):** the oval still makes less splash, but its lead shrinks to less than half
+of what it was against the box shape, because the rounded bottom removes the second splash.
+
+| Average of eight, 0.5 s | Oval | Box ("Ordinary") | Realistic |
+| :-- | --: | --: | --: |
+| Splash made | 1.7% | 10.8% | 13.1% |
+| Water that got out | 0.001% | 0.036% | 0.334% |
+| Impact angle | 10.1° | 18.3° | 20.2° |
+
+Oval against realistic: 11.4 points less splash (95% range 7.6 to 15.4), lower in all eight streams.
+**Half the prediction failed:** the oval won, but its lead grew. The rounded bottom did not remove the second splash.
+
+**Was 0.5 s too short?** Yes, for the other two shapes. Two streams were run again for 1.5 s (`long.py`, 1.2 mm grain):
+
+| Splash made in 1.5 s | Oval | Box | Realistic |
+| :-- | --: | --: | --: |
+| Stream 0: near the impact / lower down | 3.4% / 0.2% | 9.2% / 18.2% | 7.7% / 43.7% |
+| Stream 6: near the impact / lower down | 2.5% / 0.1% | 8.8% / 15.8% | 4.3% / 27.9% |
+
+The oval's water reached the drain within 0.35 s in both, and its splash stayed level afterwards. In the other shapes
+it kept rising until about 0.5 s. So the short test understated their splash, not the oval's.
+
+**Do not quote the "lower down" numbers.** Water more than 1 cm from a wall counts as splash, so a pool at the bottom
+probably counts too, and the drain is only a simple 2.2 cm sink. The "near the impact" numbers do not depend on that.
+The realistic urinal is my own design, not a copy of a product.
+
 ## What I learned (owner)
 - [ ] 

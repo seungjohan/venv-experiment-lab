@@ -13,3 +13,5 @@ session named `YYYY-MM-DD-vX-Y.md`. Protocol: see [CLAUDE.md](../CLAUDE.md).
 | 2026-12-23 | Claude Code (Opus 5.6) | **Live splash lab.** Fluid simulation with every condition adjustable. | v0.6 | [2026-12-23-v0-6.md](log/2026-12-23-v0-6.md) |
 | 2026-12-23 | Claude Code (Opus 5.6) | **Curled rim.** Built and tested; it did not fix the spiral. | v0.7 | [2026-12-23-v0-7.md](log/2026-12-23-v0-7.md) |
 | 2026-12-23 | Claude Code (Opus 5.6) | **Repeat test.** Escaped water ties near 0%; the oval has the shallower impact angle every time. | v0.8 | [2026-12-23-v0-8.md](log/2026-12-23-v0-8.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Splash made.** The oval makes about a sixth of the ordinary shape's splash in the simulation. | v0.9 | [2026-12-23-v0-9.md](log/2026-12-23-v0-9.md) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Experiments on 3D models.** Any sealed model can be tested; the oval also beat a realistic urinal in the simulation. | v0.10 | [2026-12-23-v0-10.md](log/2026-12-23-v0-10.md) |

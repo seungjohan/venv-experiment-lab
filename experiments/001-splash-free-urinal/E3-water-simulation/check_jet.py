@@ -39,5 +39,7 @@ for deg in map(float, sys.argv[1:] or ["90"]):
     # How steeply it leaves: skimming water stays low, real splash climbs away from the wall.
     rise = np.degrees(np.arcsin(np.clip((v @ N) / np.maximum(np.linalg.norm(v, axis=1), 1e-9), -1, 1)))
     thrown = [100 * (up & late & (rise > k)).sum() / max((hit & late).sum(), 1) for k in (10, 20, 30)]
+    fly = w.fly.to_numpy()[: w.n]
+    flagged = 100 * (fly > 0).sum() / max(hit.sum(), 1)  # the lab's own measure; should match splash
     fz = RHO * j.rate * speed * np.sin(a) * N[2]
-    print(f"{deg:4.0f} deg: n={w.n} finite={np.isfinite(x).all()} splash={100 * up.sum() / max(hit.sum(), 1):6.2f}% steady={steady:5.2f}% leaving above 10/20/30 deg={thrown[0]:.2f}/{thrown[1]:.2f}/{thrown[2]:.2f}% thrown speed={np.linalg.norm(v[up], axis=1).mean() if up.any() else 0:.2f} below plate={(h < -0.001).sum()} rho99={np.percentile(w.rho.to_numpy()[: w.n], 99):.0f}" + (f" force up {imp:.4f} N, expected {fz:.4f}" if N[2] > 0.05 else "") + f" | {time.time() - t0:.0f}s {1000 * (time.time() - t0) / n:.2f} ms/step", flush=True)
+    print(f"{deg:4.0f} deg: n={w.n} finite={np.isfinite(x).all()} splash={100 * up.sum() / max(hit.sum(), 1):6.2f}% flagged by lab={flagged:.2f}% steady={steady:5.2f}% leaving above 10/20/30 deg={thrown[0]:.2f}/{thrown[1]:.2f}/{thrown[2]:.2f}% thrown speed={np.linalg.norm(v[up], axis=1).mean() if up.any() else 0:.2f} below plate={(h < -0.001).sum()} rho99={np.percentile(w.rho.to_numpy()[: w.n], 99):.0f}" + (f" force up {imp:.4f} N, expected {fz:.4f}" if N[2] > 0.05 else "") + f" | {time.time() - t0:.0f}s {1000 * (time.time() - t0) / n:.2f} ms/step", flush=True)

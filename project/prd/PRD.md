@@ -1,6 +1,6 @@
 # venv-experiment-lab PRD
 
-**Version:** v0.8 · **Status:** idea stage
+**Version:** v0.10 · **Status:** idea stage
 
 The full product design currently lives in [README.md](../../README.md). This file
 becomes the authoritative spec once the name (Q1) and platform (Q2) are decided;
@@ -20,3 +20,5 @@ The single serialisation point. One row per version.
 | v0.6 | 2026-12-23 | Live splash lab (E3): fluid simulation, realistic 3D, every condition adjustable. Virtual only. |
 | v0.7 | 2026-12-23 | Adjustable inward-curling rim; thrown drops and run-off counted separately. |
 | v0.8 | 2026-12-23 | Repeat test with a margin of error (`repeat.py`). |
+| v0.9 | 2026-12-23 | Splash made is measured, including drops that stay inside; repeat test at a chosen water grain. |
+| v0.10 | 2026-12-23 | Any sealed 3D model can be loaded and tested like a built-in shape. |

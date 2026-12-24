@@ -862,7 +862,7 @@ wheels = [
 
 [[package]]
 name = "venv-experiment-lab"
-version = "0.8"
+version = "0.10"
 source = { virtual = "." }
 dependencies = [
     { name = "build123d" },
