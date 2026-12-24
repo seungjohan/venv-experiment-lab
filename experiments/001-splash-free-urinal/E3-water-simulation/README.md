@@ -120,6 +120,20 @@ from the impact angle. Stream 1 hits so low that the two cannot be told apart in
 **Limits:** the ordinary shape is a simple box, not a real product; the solver still makes too much splash near 30°;
 fine mist is missing; one person height; eight streams.
 
+## See splash in 3D
+- **3D graph** (link at the top left of the lab, or `/graph.html`): pick any two settings and it draws splash as a
+  surface, or see every landing spot on the wall as a bar whose height is its splash. It uses E5's quick model, which
+  knows only the impact angle, not the water. Built-in shapes only.
+- **Splash map** (tick "Show where splash starts" under View): colors the ceramic where splash leaves it, from the
+  water simulation itself. Works for imported models too.
+
+**Counter changed on 2026-12-24:** water only counts as splash if there is air between it and the wall, to rule out
+pooled water. It barely changed the splash at the bottom (box 18.2% to 17.9%, realistic 43.7% to 39.6%, stream 0, 1.5 s),
+so that splash was not a counting mistake: fast water running down the wall is thrown up again at the bottom, by a
+median of 2 cm in the box and 7 cm in the realistic model. Real run-off is a thinner film that friction slows more than
+this lab can show, so the bottom splash is probably too high. Treat it separately from splash at the landing spot. On a flat plate the new counter gives 6.7, 6.7, 4.4 and 0.7% at 90, 60, 30 and 15°, close to the
+old 6.9, 6.6, 4.5 and 0.6%. The splash numbers below were measured with the old counter.
+
 ## Test your own 3D model
 Model it in Blender (or download one), then `uv run python add_model.py my-model.blend --name "My model"` and refresh the
 page. It takes .blend, .glb, .obj and .stl. The model must be sealed, real size, and face the front view. Every slider,
@@ -154,9 +168,10 @@ Oval against realistic: 11.4 points less splash (95% range 7.6 to 15.4), lower i
 The oval's water reached the drain within 0.35 s in both, and its splash stayed level afterwards. In the other shapes
 it kept rising until about 0.5 s. So the short test understated their splash, not the oval's.
 
-**Do not quote the "lower down" numbers.** Water more than 1 cm from a wall counts as splash, so a pool at the bottom
-probably counts too, and the drain is only a simple 2.2 cm sink. The "near the impact" numbers do not depend on that.
-The realistic urinal is my own design, not a copy of a product.
+**Do not quote the "lower down" numbers.** I first blamed pooled water being miscounted. A check on 2026-12-24 showed that
+was wrong: the water really is thrown up at the bottom in the simulation, but probably more than in real life (see the
+counter note above). The drain is also only a simple 2.2 cm sink. The "near the impact" numbers do not depend on
+that. The realistic urinal is my own design, not a copy of a product.
 
 ## What I learned (owner)
 - [ ] 

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Splash lab</title>
 <link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
 <body>
-<aside id="controls" aria-label="Settings"><header><h1>Splash lab</h1><p>Change anything. Stream, liquid and person settings act while the water runs. Urinal settings restart it.</p></header>
+<aside id="controls" aria-label="Settings"><header><h1>Splash lab</h1><p><a href="graph.html">Open the 3D graph</a></p><p>Change anything. Stream, liquid and person settings act while the water runs. Urinal settings restart it.</p></header>
 <div class="row" id="shapes" role="group" aria-label="Urinal shape"></div><div id="groups"></div></aside>
 <main><div id="view"></div>
 <div id="say" role="status"></div>
@@ -15,5 +15,5 @@
 <div class="three"><label>From <input id="s0" type="number"></label><label>To <input id="s1" type="number"></label><label>Steps <input id="sn" type="number" min="2" max="25" value="5"></label></div>
 <button id="sweep">Run the range</button><div id="chart"></div>
 <h2>Saved tests</h2><div id="runs"></div>
-<h2>View</h2><div id="look"></div></aside>
+<h2>View</h2><div id="look"></div><div id="key" hidden><p>Splash that left each spot on the ceramic</p><div class="ramp"></div><div class="ends"><span>None</span><span id="keyhi"></span></div></div></aside>
 <script type="module" src="app.js"></script></body></html>

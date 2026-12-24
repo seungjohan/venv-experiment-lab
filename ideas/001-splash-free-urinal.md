@@ -28,7 +28,9 @@ in the mildest condition. How they did it: [expert labs](../docs/guide/expert-la
 | :-- | :-- | :-- |
 | [E1](../experiments/001-splash-free-urinal/E1-impact-angle/README.md) | Where does each wall shape stay at or below 30°? | Spiral 90% of its surface, oval 79%, ordinary 48% |
 | [E2](../experiments/001-splash-free-urinal/E2-splash-escape/README.md) | Which shape lets the least splash out? | Oval and spiral, close to a tie; both far better than ordinary |
+| [E5](../experiments/001-splash-free-urinal/E5-best-design/README.md) | Which shape makes the least splash for everyone? | Oval arc keeps the most water in; no clear winner on total splash |
 
 ## Open questions
+- How can the run-off at the bottom of the oval arc be calmed? (E5)
 - Does a real water test agree with E2?
 - Can one oval suit every height? E2 suggests yes, if it is mounted 6 cm higher.

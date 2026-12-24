@@ -34,6 +34,7 @@ class Sim:
         self.want, self.restart, self.playing = clean(defaults()), True, False
         self.p, self.run, self.frames, self.mesh, self.mesh_id = None, 0, [], b"", 0
         self.stats, self.error, self.water = {}, "", None
+        self.verts, self.origins = np.zeros((0, 3)), []
 
     def change(self, p=None, restart=False, playing=None):
         with self.lock:
@@ -58,6 +59,7 @@ class Sim:
             self.water.set_shape(shape, drain=drain(shape))
             if any(old.get(k) != p[k] for k in SHAPE_KEYS):
                 v, t, n = ceramic(shape)
+                self.verts = v
                 self.mesh = struct.pack("<II", len(v), len(t)) + v.astype("<f4").tobytes() + n.astype("<f4").tobytes() + t.astype("<u4").tobytes()
                 self.mesh_id += 1
         self.water.set_sound(c)
@@ -89,6 +91,7 @@ class Sim:
             self.tune(p)
             with self.lock:
                 self.run += 1
+                self.origins, self.counted = [], np.zeros(CAP, bool)
                 self.frames, self.p, self.error, self.stats = [], p, "", {"t": 0, "done": False}
             self.snap()
         elif p != self.p:
@@ -129,12 +132,28 @@ class Sim:
             angle=float(np.degrees(hits[1] / hits[0])) if hits[0] else None, out_ml=out * ml, total_ml=n * ml,
             particles=int(n), full=n >= CAP, landed_ml=float((inside + out + drained + missed) * ml),
         )
+        new = (fly > 0) & ~self.counted[:n]
+        if new.any():  # remember where on the wall each splash left from
+            self.origins.append(w.src.to_numpy()[:n][new])
+            self.counted[:n] |= new
         keep = (s != 4) & (s != 6)
         q = np.empty((keep.sum(), 4), "<i2")
         q[:, :3] = np.clip(x[keep] * 1e4, -32000, 32000)
         q[:, 3] = s[keep]
         with self.lock:
             self.frames.append(struct.pack("<fI", self.t, len(q)) + q.tobytes())
+
+
+    def splash_map(self, reach=0.012):
+        """Splash that left each point of the ceramic, in mL per square centimetre."""
+        from scipy.spatial import cKDTree
+
+        with self.lock:
+            v, o, ml = self.verts, list(self.origins), self.p["detail"] ** 3 / 1000 if self.p else 0
+        if not len(v) or not o:
+            return np.zeros(len(v), "<f4")
+        near = cKDTree(np.concatenate(o)).query_ball_point(v, reach, workers=-1, return_length=True)
+        return (near * ml / (np.pi * (reach * 100) ** 2)).astype("<f4")
 
 
 sim = Sim()
@@ -178,6 +197,8 @@ class Page(SimpleHTTPRequestHandler):
             return self.send(dict(settings=SETTINGS, shapes=SHAPES, defaults={s: defaults(s) for s in SHAPES}, now=sim.want))
         if u.path == "/mesh":
             return self.send(sim.mesh, "application/octet-stream")
+        if u.path == "/splashmap":
+            return self.send(sim.splash_map().tobytes(), "application/octet-stream")
         if u.path == "/person.glb":
             return self.send(PERSON.read_bytes(), "model/gltf-binary")
         if u.path == "/runs":
@@ -199,9 +220,55 @@ class Page(SimpleHTTPRequestHandler):
         if self.path == "/set":
             sim.change(body.get("p"), bool(body.get("restart")), body.get("playing"))
             return self.send(dict(p=sim.want, run=sim.run))
+        if self.path in ("/row", "/hits"):
+            try:
+                return self.send(graph_row(body) if self.path == "/row" else graph_hits(body))
+            except (KeyError, TypeError, ValueError) as e:
+                return self.send(dict(error=str(e)))
         if self.path == "/save":
             return self.send(save_run(body.get("note", "")))
         self.send_error(404)
+
+
+def fast_model():
+    """E5's geometry-only model: quick enough to draw a graph, but it only knows impact angles."""
+    path = str(HERE.parent / "E5-best-design")
+    if path not in sys.path:
+        sys.path.append(path)
+    import fast
+
+    return fast
+
+
+def graph_people(p, fixed, everyone, n=64):
+    """The streams a graph averages over: a mix of people, or only the one set on the page."""
+    fast = fast_model()
+    c = fast.crowd(n) if everyone else {k: np.linspace(p[k] - w, p[k] + w, 9) for k, w in zip(fast.PEOPLE, (0, 0, 0, 0, 0))}
+    for k in fixed:
+        if k in c:
+            c[k] = np.full(len(c[k]), p[k])
+    return c
+
+
+def graph_row(b):
+    """One row of the surface: the y setting stays put while the x setting changes."""
+    fast, out = fast_model(), []
+    if str(b["p"].get("shape", "")).startswith("m_"):
+        raise ValueError("The quick graph works for the built-in shapes. Use Test a range for imported models.")
+    for v in list(b["xs"])[:41]:
+        p = clean({**b["p"], b["x"]: v, b["y"]: b["at"]})
+        r = fast.score(p, graph_people(p, (b["x"], b["y"]), b.get("everyone", True)))
+        out.append([round(float(r[k]), 3) for k in ("score", "missed", "made", "angle")])
+    return out
+
+
+def graph_hits(b):
+    """Where many streams land on the wall, and how much each one splashes."""
+    fast, p = fast_model(), clean(b["p"])
+    if p["shape"].startswith("m_"):
+        raise ValueError("The quick graph works for the built-in shapes. Use the splash map for imported models.")
+    missed, angle, s, hit = fast.streams(fast.Shape(p), graph_people(p, (), b.get("everyone", True), 1024))
+    return dict(hits=[[round(float(v), 4) for v in (*h, 100 * k, a)] for h, k, a, m in zip(hit, s, angle, missed) if not m], missed=100 * float(missed.mean()))
 
 
 RUNS = HERE / "runs.csv"

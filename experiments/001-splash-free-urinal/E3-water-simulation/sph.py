@@ -39,8 +39,10 @@ class Water:
         # 0 unused, 1 in the stream, 2 has touched the wall, 3 got out, 4 drained, 5 missed the opening,
         # 6 still inside the nozzle, where the speed is fixed, 7 got out by running over the edge
         self.s = ti.field(ti.i32, cap)
-        # Splash made: 1 touched a wall, then flew more than 10 mm off it; 2 the same, leaving steeper than 20 degrees
+        # Splash made: 1 touched a wall, then flew more than 10 mm off it with air underneath (a pool does not
+        # count); 2 the same, leaving steeper than 20 degrees. src: the place on the wall it left from.
         self.fly = ti.field(ti.i32, cap)
+        self.src = ti.Vector.field(3, ti.f32, cap)
         self.count = ti.field(ti.i32, TABLE)
         self.slot = ti.field(ti.i32, (TABLE, SLOTS))
         self.push = ti.field(ti.f32, 3)
@@ -135,6 +137,22 @@ class Water:
                 for k in ti.static(range(3)):
                     w *= f[k] if o[k] else 1 - f[k]
                 r += w * self.sdf[i + ti.Vector(o)]
+        return r
+
+    @ti.func
+    def gap(self, p, down, d):
+        """True if there is air somewhere between a particle and the wall below it."""
+        r = False
+        for k in range(1, 5):
+            q = p - down * d * k / 5.0
+            c, wet = self.cell(q), False
+            for ox, oy, oz in ti.ndrange((-1, 2), (-1, 2), (-1, 2)):
+                key = self.key(c + ti.Vector([ox, oy, oz]))
+                for l in range(ti.min(self.count[key], SLOTS)):
+                    if (self.x[self.slot[key, l]] - q).norm() < 1.5 * self.d0:
+                        wet = True
+            if not wet:
+                r = True
         return r
 
     @ti.func
@@ -282,9 +300,12 @@ class Water:
                     m = ti.Vector([self.dist(q + ti.Vector.unit(3, k) * e) - self.dist(q - ti.Vector.unit(3, k) * e) for k in range(3)])
                     if q[2] < self.lip[None] and q[1] < self.dist(q):
                         m = ti.Vector([0.0, 1.0, 0.0])
-                    away = v.dot(m.normalized(1e-9))
-                    if away > 0.05:
+                    m = m.normalized(1e-9)
+                    away = v.dot(m)
+                    if away > 0.05 and self.gap(q, m, w[3]):
                         self.fly[i] = 2 if away > 0.342 * v.norm() else 1
+                if s == 2 and self.fly[i] == 0 and w[3] < 0.004:
+                    self.src[i] = self.x[i] - w[3] * nrm
                 p = self.x[i] + dt * v
                 if w[3] < 0.1 * self.d0:
                     p += (0.1 * self.d0 - w[3]) * nrm

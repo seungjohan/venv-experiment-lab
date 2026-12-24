@@ -26,7 +26,7 @@ SETTINGS = {
     "contact": ("Liquid and gravity", "Surface repels water", "°", 0, 170, 1, 20, ALL),
     "gravity": ("Liquid and gravity", "Gravity (Earth 9.81, Moon 1.62)", "m/s²", 0, 25, 0.01, 9.81, ALL),
     "raise": ("Urinal", "Mount higher or lower", "cm", -30, 30, 0.5, 0, ALL),
-    "lip": ("Urinal", "Front lip height", "cm", 5, 90, 0.5, 60, "ordinary oval spiral flat"),
+    "lip": ("Urinal", "Front lip height", "cm", 5, 90, 0.5, 60, "ordinary oval arc spiral flat"),
     "o_width": ("Urinal", "Inside width", "cm", 15, 60, 0.5, 34, "ordinary"),
     "o_depth": ("Urinal", "Inside depth", "cm", 10, 45, 0.5, 30, "ordinary"),
     "o_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 42, "ordinary"),
@@ -38,6 +38,14 @@ SETTINGS = {
     "e_z2": ("Urinal", "Point 2: height", "cm", 5, 120, 0.5, 28, "oval"),
     "e_len": ("Urinal", "Oval length", "cm", 20, 130, 0.5, 72, "oval"),
     "e_side": ("Urinal", "Stretch sideways (1 = true oval)", "×", 0.5, 2, 0.05, 1, "oval"),
+    "a_y1": ("Urinal", "Point 1: depth inside", "cm", -40, 30, 0.5, 0.5, "arc"),
+    "a_z1": ("Urinal", "Point 1: height", "cm", 30, 140, 0.5, 99, "arc"),
+    "a_y2": ("Urinal", "Point 2: depth inside", "cm", -20, 40, 0.5, 20, "arc"),
+    "a_z2": ("Urinal", "Point 2: height", "cm", 5, 120, 0.5, 17, "arc"),
+    "a_len": ("Urinal", "Oval length", "cm", 20, 150, 0.5, 97, "arc"),
+    "a_side": ("Urinal", "Stretch sideways (1 = true oval)", "×", 0.5, 2, 0.05, 1.6, "arc"),
+    "a_lean": ("Urinal", "Upper wall leans away", "°", -30, 30, 0.5, -1, "arc"),
+    "a_point": ("Urinal", "Pointed back (0 = round)", "×", 0, 3, 0.05, 2.5, "arc"),
     "s_angle": ("Urinal", "Spiral angle", "°", 10, 70, 1, 30, "spiral"),
     "s_depth": ("Urinal", "Inside depth", "cm", 10, 45, 0.5, 35, "spiral"),
     "s_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 15, "spiral"),
@@ -47,9 +55,9 @@ SETTINGS = {
     "f_depth": ("Urinal", "Distance to wall", "cm", 5, 45, 0.5, 30, "flat"),
     "f_tilt": ("Urinal", "Wall tilt", "°", -45, 70, 1, 0, "flat"),
     "f_floor": ("Urinal", "Bottom height", "cm", 5, 80, 0.5, 42, "flat"),
-    "rim": ("Urinal", "Rim curls inward", "cm", 0, 6, 0.1, 0, "ordinary oval spiral horn flat"),
-    "rim_w": ("Urinal", "Rim curl starts this far inside", "cm", 1, 10, 0.1, 3, "ordinary oval spiral horn flat"),
-    "thick": ("Urinal", "Ceramic thickness", "cm", 0.8, 6, 0.1, 2.2, "ordinary oval spiral horn flat"),
+    "rim": ("Urinal", "Rim curls inward", "cm", 0, 6, 0.1, 0, "ordinary oval arc spiral horn flat"),
+    "rim_w": ("Urinal", "Rim curl starts this far inside", "cm", 1, 10, 0.1, 3, "ordinary oval arc spiral horn flat"),
+    "thick": ("Urinal", "Ceramic thickness", "cm", 0.8, 6, 0.1, 2.2, "ordinary oval arc spiral horn flat"),
     "m_width": ("Urinal", "Stretch width", "%", 50, 170, 1, 100, "models"),
     "m_depth": ("Urinal", "Stretch depth", "%", 50, 170, 1, 100, "models"),
     "m_height": ("Urinal", "Stretch height", "%", 50, 170, 1, 100, "models"),
@@ -57,8 +65,8 @@ SETTINGS = {
     "duration": ("Simulation", "Length of test", "s", 0.2, 5, 0.1, 1, ALL),
     "detail": ("Simulation", "Water grain (smaller = finer, slower)", "mm", 0.9, 2.4, 0.1, 1.2, ALL),
 }
-SHAPES = {"ordinary": "Ordinary", "oval": "Oval", "spiral": "Spiral", "horn": "Horn", "flat": "Flat wall"}
-LIPS = {"ordinary": 60, "oval": 60, "spiral": 43, "horn": 0, "flat": 45}
+SHAPES = {"ordinary": "Ordinary", "oval": "Oval", "arc": "Oval arc", "spiral": "Spiral", "horn": "Horn", "flat": "Flat wall"}
+LIPS = {"ordinary": 60, "oval": 60, "arc": 62, "spiral": 43, "horn": 0, "flat": 45}
 TOP = 1.30
 
 
@@ -118,6 +126,14 @@ class Shape:
             self.f1, self.f2 = np.array([0, c["e_y1"], c["e_z1"]]), np.array([0, c["e_y2"], c["e_z2"]])
             # An oval must be longer than the distance between its two points.
             self.a = max(c["e_len"] / 2, np.linalg.norm(self.f1 - self.f2) / 2 + 0.02)
+        if self.kind == "arc":
+            f1, f2 = np.array([0, c["a_y1"], c["a_z1"]]), np.array([0, c["a_y2"], c["a_z2"]])
+            half = np.linalg.norm(f1 - f2) / 2
+            self.f1, self.f2, self.a = f1, f2, max(c["a_len"] / 2, half + 0.02)
+            # Height where the oval is deepest. Above it the wall carries on straight, so the top stays open.
+            u, b2 = (f2 - f1)[1:] / max(2 * half, 1e-9), self.a**2 - half**2
+            m = self.a**2 * np.outer(u, u) + b2 * (np.eye(2) - np.outer(u, u))
+            self.zc = (f1[2] + f2[2]) / 2 + m[1, 0] / np.sqrt(m[0, 0])
         if self.kind == "horn":
             R, crit = c["h_depth"] + 0.05, np.radians(c["h_angle"])
             r, drop = np.linspace(R, 0.004, 3000), np.zeros(3000)
@@ -158,6 +174,12 @@ class Shape:
         if self.kind == "oval":
             u = np.stack([x / c["e_side"], y, z], 1)
             return self.a - (np.linalg.norm(u - self.f1, axis=1) + np.linalg.norm(u - self.f2, axis=1)) / 2
+        if self.kind == "arc":
+            over = np.maximum(z - self.zc, 0)
+            y = y - over * np.tan(np.radians(c["a_lean"])) + c["a_point"] * (np.hypot(x, 0.012) - 0.012)
+            u = np.stack([x / c["a_side"], y, z - over], 1)
+            f = self.a - (np.linalg.norm(u - self.f1, axis=1) + np.linalg.norm(u - self.f2, axis=1)) / 2
+            return smin(f, 1.14 - z, k=0.006)
         if self.kind == "spiral":
             r, ang = np.hypot(x, y + 0.05), np.abs(np.arctan2(x, y + 0.05))
             wall = (c["s_depth"] + 0.05) * np.exp(-ang / np.tan(np.radians(c["s_angle"]))) - r

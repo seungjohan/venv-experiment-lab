@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Splash graph</title>
+<link rel="stylesheet" href="style.css"><style>body{grid-template-columns:320px minmax(0,1fr)}main{background:#eef1f0;overflow:hidden}#read{position:absolute;left:16px;bottom:16px;background:var(--card);border-radius:8px;padding:9px 13px;max-width:560px}#read:empty{display:none}.tag{position:absolute;transform:translate(-50%,-50%);font-size:12px;color:var(--ink);pointer-events:none;white-space:nowrap}.tag.name{font-weight:600}a{color:var(--go)}@media(max-width:1000px){body{grid-template-columns:1fr}}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body><aside id="controls"><header><h1>Splash graph</h1><p><a href="./">Back to the lab</a></p></header>
+<label class="f">Shape <select id="shape"></select></label>
+<label class="f">Graph <select id="mode"><option value="two">Two settings, splash as height</option><option value="hits">Where the stream hits the wall</option></select></label>
+<div id="two"><label class="f">Left to right <select id="x"></select></label><div class="three"><label>From <input id="x0" type="number" step="any"></label><label>To <input id="x1" type="number" step="any"></label><label>Steps <input id="xn" type="number" min="3" max="41" value="15"></label></div>
+<label class="f">Front to back <select id="y"></select></label><div class="three"><label>From <input id="y0" type="number" step="any"></label><label>To <input id="y1" type="number" step="any"></label><label>Steps <input id="yn" type="number" min="3" max="41" value="15"></label></div>
+<label class="f">Height of the graph <select id="z"><option value="0">Splash, counting misses as full splash</option><option value="2">Splash from streams that land inside</option><option value="1">Streams that miss</option><option value="3">Average impact angle</option></select></label></div>
+<label class="f">People <select id="who"><option value="1">A mix: 160 to 200 cm, any aim, slow to fast</option><option value="0">Only the person set in the lab</option></select></label>
+<button id="go" class="go">Draw the graph</button>
+<p style="margin-top:14px">Everything else stays as set in the lab. 100% means every stream splashes like a head-on hit.</p>
+<p>This quick graph uses only the angle at which the stream meets the wall. Check a promising spot in the lab with real water simulation.</p></aside>
+<main><div id="view"></div><div id="say" role="status"></div><div id="read" role="status"></div></main>
+<script type="module" src="graph.js"></script></body></html>

@@ -14,5 +14,6 @@ input[type=range]{width:100%;accent-color:var(--go);margin:0}input[type=number],
 dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:0 0 12px;font-variant-numeric:tabular-nums}dt{color:var(--soft)}dd{margin:0;font-weight:600}dl .big{font-size:24px;line-height:1.1;color:var(--out)}
 .f{display:block;margin-bottom:8px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}.three label{font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:4px 3px;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--soft)}td:first-child,th:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr:hover{background:#eaf0ef}
-svg text{font-size:11px;fill:var(--soft)}#look label{display:block;margin-top:8px;font-size:13px}
+svg text{font-size:11px;fill:var(--soft)}#key{margin-top:10px}#key p{margin:0 0 4px;font-size:13px}.ramp{height:12px;border-radius:4px;border:1px solid var(--line);background:linear-gradient(90deg,#f3f3ef,#f7d768 2%,#ee8433 20%,#a5132b)}.ends{display:flex;justify-content:space-between;font-size:12px}
+#look label{display:block;margin-top:8px;font-size:13px}
 @media(max-width:1000px){body{grid-template-columns:1fr;height:auto}main{height:64vh;order:-1}aside{height:auto;border:0}}

@@ -138,7 +138,7 @@ function range() { const k = $('sk').value, [, , , lo, hi] = settings[k], w = (h
 $('sk').onchange = range;
 function place() {
   const h = .866 * p.stature / 175.6 + p.outlet / 100, k = p.stature / 180; spots.start.position.copy(V(p.side / 100, -p.gap / 100, h));
-  spots.f1.visible = spots.f2.visible = p.shape === 'oval' && look.points; const up = p.raise / 100; spots.f1.position.copy(V(0, p.e_y1 / 100, p.e_z1 / 100 + up)); spots.f2.position.copy(V(0, p.e_y2 / 100, p.e_z2 / 100 + up));
+  const o = p.shape === 'arc' ? 'a_' : 'e_', up = p.raise / 100; spots.f1.visible = spots.f2.visible = (p.shape === 'oval' || p.shape === 'arc') && look.points; spots.f1.position.copy(V(0, p[o + 'y1'] / 100, p[o + 'z1'] / 100 + up)); spots.f2.position.copy(V(0, p[o + 'y2'] / 100, p[o + 'z2'] / 100 + up));
   if (person) { person.scale.setScalar(k); person.position.copy(V(p.side / 100, -p.gap / 100 - .115 * k, 0)); }
 }
 
@@ -152,12 +152,31 @@ slide('Show the person', 0, 1, 1, v => { look.person = v; if (person) { person.v
 slide('Water color', 0, 3, 1.6, v => { show.uniforms.tint.value = v; });
 tick('Color escaped water', true, v => { show.uniforms.mark.value = +v; }); tick('Show the oval’s two points', true, v => { look.points = v; place(); });
 
+tick('Show where splash starts', false, v => { look.map = v; mapped = ''; paint(); });
+
+/* ---------- splash map: colors on the ceramic where splash leaves it ---------- */
+let mapped = '', painting = false;
+const heat = [[0, '#f3f3ef'], [.12, '#f7d768'], [.45, '#ee8433'], [1, '#a5132b']].map(([a, c]) => [a, new THREE.Color(c)]);
+async function paint() {
+  const on = !!look.map, g = body.geometry, n = g.attributes.position?.count || 0; $('key').hidden = !on;
+  if (!on) { if (glaze.vertexColors) { glaze.vertexColors = false; glaze.color.set('#f3f3ef'); glaze.needsUpdate = true; } return; }
+  const id = `${run}:${stats.t}:${n}`; if (painting || !n || id === mapped) return; painting = true;
+  try {
+    const a = new Float32Array(await (await fetch('/splashmap')).arrayBuffer()); if (a.length !== n || g !== body.geometry) return;
+    let hi = 0; for (const v of a) if (v > hi) hi = v; const C = new Float32Array(n * 3), q = new THREE.Color();
+    for (let i = 0; i < n; i++) { const t = hi ? Math.sqrt(a[i] / hi) : 0; let k = 1; while (k < heat.length - 1 && t > heat[k][0]) k++; q.copy(heat[k - 1][1]).lerp(heat[k][1], (t - heat[k - 1][0]) / (heat[k][0] - heat[k - 1][0])); q.toArray(C, i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (!glaze.vertexColors) { glaze.vertexColors = true; glaze.color.set('#ffffff'); glaze.needsUpdate = true; }
+    $('keyhi').textContent = hi ? fx(hi, 3) + ' mL/cm²' : 'no splash yet'; mapped = id;
+  } catch (e) { console.error(e); } finally { painting = false; }
+}
+setInterval(paint, 1000);
+
 /* ---------- frames from the simulation ---------- */
 let run = -1, frames = [], mesh = -1, at = 0, live = true, playing = false, d0 = .0016, stamp = 0, clock = 0;
 async function loadMesh(id) {
   const b = await (await fetch('/mesh?' + id)).arrayBuffer(); if (b.byteLength < 8) return; const [n, m] = new Uint32Array(b, 0, 2), a = new Float32Array(b, 8, n * 3), q = new Float32Array(b, 8 + n * 12, n * 3), t = new Uint32Array(b, 8 + n * 24, m * 3), A = new Float32Array(n * 3), N = new Float32Array(n * 3); let deep = .3, top = 0;
   for (let i = 0; i < n; i++) { const o = 3 * i; A[o] = a[o]; A[o + 1] = a[o + 2]; A[o + 2] = -a[o + 1]; N[o] = q[o]; N[o + 1] = q[o + 2]; N[o + 2] = -q[o + 1]; deep = Math.max(deep, a[o + 1]); top = Math.max(top, a[o + 2]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(t), 1)); body.geometry.dispose(); body.geometry = g; mesh = id;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(t), 1)); body.geometry.dispose(); body.geometry = g; mesh = id; mapped = ''; paint();
   wall.position.z = -deep - .002; for (const c of pipe.children) c.geometry.dispose(); pipe.clear(); const z = -deep + .05, h = Math.min(1.75, Math.max(top + .28, 1.3)); cyl(.011, h - top + .02, 0, (h + top) / 2, z); cyl(.024, .012, 0, top + .008, z); cyl(.03, .05, 0, h, z + .005, true); cyl(.024, .012, 0, h, z + .036, true); cyl(.034, .006, 0, h, -deep + .004, true); cyl(.013, .05, 0, h, -deep + .025, true);
 }
 async function poll() {
