@@ -102,6 +102,25 @@ General information, not legal advice.
 3. Run E1. It needs only math and shapes, so this Mac can do all of it.
 4. Write what you learned, then pick the next step.
 
+## 9. Worlds
+
+A world is one experiment's own place. `uv run tools/world.py --help` lists the commands.
+
+| File | What it holds |
+| :-- | :-- |
+| `world.toml` | The engine (`solid` or `water`), the settings, and the CAD dimensions as `[start, lowest, highest]` |
+| `model.py` | The shape, drawn with CAD (build123d, in millimetres) |
+| `tests/T1-name/test.toml` | The question, the prediction, and only what differs from the world |
+| `tests/T1-name/results.csv` | One row per run: every setting, every result, and a code that changes when the world or engine changes |
+
+- Every test runs in its own process from a fresh copy, so an earlier test cannot affect it.
+- In a water world the CAD dimensions are sliders on the page. In a solid world, type them: `open 002/E1 size=8`.
+- A CAD file from another program: `import_step("file.step")` inside `model.py` (from build123d).
+- Solid contact fills in hollows, so build a bowl or a hook from several simple solids. The lab warns you.
+- Friction between two things is the higher of the two values.
+- `uv run tools/check_worlds.py` compares solid worlds with hand calculations and checks that worlds stay separate.
+  Add `water` to check a CAD shape in water.
+
 ## Sources
 
 1. Science Buddies, [Engineering Design Process](https://www.sciencebuddies.org/science-fair-projects/engineering-design-process/engineering-design-process-steps) and [its eight steps](https://www.sciencebuddies.org/blog/teach-engineering-design-process)

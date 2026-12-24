@@ -1,0 +1,10 @@
+engine = "solid"   # MuJoCo: things that fall, slide, tip and hit
+
+[settings]         # any number a test may change; add your own names
+gravity = 9.81     # m/s2; the Moon is 1.62
+duration = 1.0     # seconds
+friction = 0.3
+tilt = 25          # degrees
+
+[cad]              # CAD dimensions in cm: [start, lowest, highest]
+size = [6, 1, 20]

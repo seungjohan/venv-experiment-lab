@@ -70,6 +70,20 @@ uv run tools/check.py      # check them against known answers
 
 The first run can take a minute or two.
 
+### Worlds: one for each experiment, a fresh copy for each test
+
+Like a new world in Minecraft. Each has its own rules, CAD shape and results, and cannot change another.
+
+```sh
+uv run tools/world.py new 002-my-idea/E1-tip-over        # a world (add --engine water for water)
+uv run tools/world.py open 002/E1                        # go inside and look
+uv run tools/world.py test 002/E1 T1-ice friction=0      # a test: only what differs
+uv run tools/world.py test 002/E1 T2-size size=4:8:3     # a range, CAD dimensions included
+uv run tools/world.py run 002/E1                         # results go into each test's folder
+```
+
+See the [lab guide](docs/guide/lab-guide.md#9-worlds). E1 to E5 of invention 001 came before this and are not worlds.
+
 ## Now
 
 | Idea | Next step |

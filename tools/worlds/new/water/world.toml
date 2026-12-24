@@ -1,0 +1,14 @@
+engine = "water"   # the splash lab's water; setting names are in 001's E3, shapes.py
+
+[settings]
+gravity = 9.81     # m/s2
+speed = 1.6        # stream, m/s
+pitch = -15        # aim, degrees
+duration = 0.5     # seconds
+detail = 1.2       # water grain, mm
+
+[cad]              # CAD dimensions in cm: [start, lowest, highest]
+bowl_width = [36, 20, 60]
+bowl_depth = [32, 15, 45]
+lip_height = [60, 40, 80]
+corner = [6, 1, 9]

@@ -49,11 +49,18 @@ int main (int argc, char * argv[]) {
   run();
 }
 
+/* Share of each cell inside the nozzle. Written out by hand: calling Basilisk's fraction()
+   every step adds a new field each time and the run grows slower and slower. */
 void nozzle_shape() {
-  fraction (f0, min(1. - OFF2(x,y,z), min(-START - ALONG(x,y), ALONG(x,y) + START + NOZZLE)));
+  foreach() {
+    double s = ALONG(x,y), d = min(1. - sqrt(max(OFF2(x,y,z), 0.)), min(-START - s, s + START + NOZZLE));
+    f0[] = clamp (0.5 + d/Delta, 0., 1.);
+  }
 }
 
 event init (t = 0) {
+  char c[80]; sprintf (c, "check-%g-L%d", angle, maxlevel);
+  if (restore (file = c)) { fprintf (stderr, "restarted at %g ms\n", t*MS); return 0; }
   refine (OFF2(x,y,z) < 2. && fabs(ALONG(x,y) + START + NOZZLE/2.) < 1.2 && level < maxlevel);
   nozzle_shape();
   foreach() { f[] = f0[]; u.x[] = f0[]*dx_; u.y[] = f0[]*dy_; }
@@ -96,8 +103,13 @@ event measure (t = 24./MS; t += 1./MS) {
   fflush (stdout);
 }
 
+/* A checkpoint every 2 ms: run the same command again to continue after a stop. */
+event checkpoint (t += 2./MS) {
+  if (t > 0.) { char c[80]; sprintf (c, "check-%g-L%d", angle, maxlevel); dump (c); }
+}
+
 event progress (i += 20) {
-  fprintf (stderr, "t=%.2f ms i=%d cells=%ld wall=%.0fs\n", t*MS, i, grid->tn, perf.t);
+  fprintf (stderr, "t=%.2f ms i=%d cells=%ld fields=%ld wall=%.0fs\n", t*MS, i, grid->tn, (long) datasize/8, perf.t);
 }
 
 event picture (t = {30./MS, 60./MS}) {

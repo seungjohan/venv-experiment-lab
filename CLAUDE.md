@@ -34,6 +34,7 @@ separate from any one invention.
 - The owner wants to dig in → copy `ideas/_template.md` to `ideas/NNN-name.md` and add a row to [`ideas/README.md`](ideas/README.md).
 - Parked, killed or finished idea → move its file to `ideas/archive/`, fix its links, and keep the reason in the list.
 - Every test gets `experiments/NNN-name/E#-name/README.md` and a row in [`experiments/README.md`](experiments/README.md). Write the prediction **before** running it, and record failures too.
+- New experiments are worlds: make them with `tools/world.py` (see the lab guide, section 9), one per experiment, and one test per question.
 - "What I learned" and the reason for parking or killing an idea are the owner's to write.
 - Follow [`docs/guide/lab-guide.md`](docs/guide/lab-guide.md). This Mac is Intel: check a tool supports it before suggesting it.
 - Experiments are virtual only: no 3D printing or physical tests. The owner cares most about the physics engine and realistic 3D design. Modeling serves experimenting: a new model should be ready to test, not just to look at.

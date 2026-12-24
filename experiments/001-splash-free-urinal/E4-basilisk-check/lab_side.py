@@ -1,9 +1,14 @@
 """The E3 water lab on the same jet and plate as jet.c, measured the same way.
-Run: uv run python lab_side.py ANGLE GRAIN_MM [SEED]"""
-import sys, time
+Run: uv run python lab_side.py ANGLE GRAIN_MM [SEED]
+Prints angle, grain, time in ms, then the columns named in summary.py."""
+import subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np, taichi as ti
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "E3-water-simulation"))
+# The lab's solver exactly as committed for v0.10, so later edits to E3 cannot change this check.
+SOLVER = "0bceef5:experiments/001-splash-free-urinal/E3-water-simulation/sph.py"
+frozen = Path(tempfile.mkdtemp())
+(frozen / "sph.py").write_text(subprocess.check_output(["git", "show", SOLVER], text=True, cwd=Path(__file__).parent))
+sys.path.insert(0, str(frozen))
 from sph import Jet, Water, RHO
 
 ti.init(arch=ti.gpu, log_level=ti.ERROR)
